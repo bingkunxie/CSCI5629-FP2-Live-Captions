@@ -38,6 +38,7 @@ public sealed partial class QuestLiveCaptions
         meetingUI.AgendaSaved+=SaveMeetingDraft;
         meetingUI.AgendaToggled+=SetAgendaDone;
         meetingUI.ModalOpened+=CancelCurrentTurn;
+        meetingUI.CanOpenAuxiliary=()=>session==null || (!session.HasRecoverableDraft && session.State!=CaptionState.Transcribing && session.State!=CaptionState.Translating && session.State!=CaptionState.Listening);
         if(gestures!=null)gestures.NativeThumbsUp+=SendThumbReaction;
     }
     private void SendThumbReaction()

@@ -38,6 +38,10 @@ namespace FP2.Captions
         public string DraftTranscript { get; private set; } = "";
         public string DraftCaption { get; private set; } = "";
         public string TurnId { get; private set; } = "";
+        public string OriginalTranscript { get; private set; } = "";
+        public string PublishedOriginalTranscript { get; private set; } = "";
+        public bool HasRecoverableDraft => !string.IsNullOrWhiteSpace(DraftTranscript);
+        public bool CanRevise => !disposed && HasRecoverableDraft && (State == CaptionState.Reviewing || State == CaptionState.Error);
         public bool WasReviewed { get; private set; }
         public int CaptionRevision { get; private set; }
         public bool CaptionIsPrevious { get; private set; }
@@ -51,7 +55,7 @@ namespace FP2.Captions
         {
             if (disposed || State == CaptionState.Listening || State == CaptionState.Transcribing || State == CaptionState.Translating) return false;
             generation++;
-            DraftTranscript = DraftCaption = "";
+            DraftTranscript = DraftCaption = OriginalTranscript = "";
             CaptionIsPrevious = Caption.Length > 0;
             SetState(CaptionState.Listening, "Listening to " + SourceLanguage + "…");
             return true;
@@ -74,6 +78,7 @@ namespace FP2.Captions
                 if (!IsCurrent(turn)) return;
                 TranscriptionSeconds = clock.Elapsed.TotalSeconds;
                 if (string.IsNullOrWhiteSpace(transcript)) { SetState(CaptionState.Error, "No speech detected. Please try again."); return; }
+                DraftTranscript = OriginalTranscript = transcript;
                 SetState(CaptionState.Translating, "Translating to " + TargetLanguage + "…");
                 string translation = (await gateway.TranslateAsync(transcript, operation.Token))?.Trim();
                 operation.Token.ThrowIfCancellationRequested();
@@ -83,7 +88,7 @@ namespace FP2.Captions
                 TranslationSeconds = ProcessingSeconds - TranscriptionSeconds;
                 DraftTranscript = transcript;
                 DraftCaption = translation;
-                if (requireReview) SetState(CaptionState.Reviewing, "Check source and translation. A: accept / LEFT trigger: discard.");
+                if (requireReview) SetState(CaptionState.Reviewing, "Check source and translation. B: confirm / X: edit / LEFT trigger: discard.");
                 else Publish(false);
             }
             catch (OperationCanceledException)
@@ -106,15 +111,66 @@ namespace FP2.Captions
             }
         }
 
+        public bool UpdateDraftSource(string source)
+        {
+            if(!CanRevise || string.IsNullOrWhiteSpace(source) || source.Trim().Length>8000)return false;
+            DraftTranscript=source.Trim();DraftCaption="";
+            SetState(CaptionState.Error,"Source retained; B retries translation.");return true;
+        }
+
+        // Reuse recognized text, never microphone audio. Every retry/correction requires confirmation.
+        public async Task RetryTranslationAsync(string correctedSource = null)
+        {
+            if (!CanRevise) return;
+            string text = (correctedSource ?? DraftTranscript).Trim();
+            if (text.Length == 0 || text.Length > 8000) return;
+            DraftTranscript = text;
+            DraftCaption = ""; // An old translation must never accompany a corrected source.
+            int turn = ++generation;
+            var operation = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            active = operation;
+            var clock = Stopwatch.StartNew();
+            try
+            {
+                SetState(CaptionState.Translating, "Translating to " + TargetLanguage + "…");
+                string translated = (await gateway.TranslateAsync(text, operation.Token))?.Trim();
+                operation.Token.ThrowIfCancellationRequested();
+                if (!IsCurrent(turn)) return;
+                if (string.IsNullOrWhiteSpace(translated))
+                { SetState(CaptionState.Error, "No translation returned. Please try again."); return; }
+                DraftCaption = translated;
+                TranslationSeconds = clock.Elapsed.TotalSeconds;
+                ProcessingSeconds = TranscriptionSeconds + TranslationSeconds;
+                SetState(CaptionState.Reviewing, "Check source and translation. B: confirm / X: edit / LEFT trigger: discard.");
+            }
+            catch (OperationCanceledException)
+            { if (IsCurrent(turn)) SetState(CaptionState.Error, "Request timed out. Check your connection and try again."); }
+            catch (CaptionServiceException e)
+            { if (IsCurrent(turn)) SetState(CaptionState.Error, FailureMessage(e.Failure)); }
+            catch (Exception)
+            { if (IsCurrent(turn)) SetState(CaptionState.Error, "Request failed. Check gateway access and try again."); }
+            finally
+            { if (active == operation) active = null; operation.Dispose(); }
+        }
+
+        // Network/lease interruption preserves text, but stops late results from publishing.
+        public void Suspend()
+        {
+            if (!HasRecoverableDraft) { Cancel(); return; }
+            generation++; active?.Cancel(); active = null;
+            DraftCaption = "";
+            SetState(CaptionState.Error, "Source retained. Reconnect, then retry translation.");
+        }
+
         public bool AcceptDraft()
         {
-            if (disposed || State != CaptionState.Reviewing) return false;
+            if (disposed || State != CaptionState.Reviewing || string.IsNullOrWhiteSpace(DraftCaption)) return false;
             Publish(true); return true;
         }
 
         private void Publish(bool reviewed)
         {
-            Transcript = DraftTranscript; Caption = DraftCaption;
+            Transcript = DraftTranscript; Caption = DraftCaption; PublishedOriginalTranscript = OriginalTranscript;
             DraftTranscript = DraftCaption = "";
             TurnId = Guid.NewGuid().ToString("N"); WasReviewed = reviewed;
             CaptionRevision++; CaptionIsPrevious = false;
@@ -132,7 +188,7 @@ namespace FP2.Captions
 
         public void Cancel()
         {
-            DraftTranscript = DraftCaption = "";
+            DraftTranscript = DraftCaption = OriginalTranscript = "";
             generation++;
             active?.Cancel();
             active = null;

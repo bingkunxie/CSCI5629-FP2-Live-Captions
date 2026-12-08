@@ -1,0 +1,35 @@
+{
+  "version": "0.4.0",
+  "androidVersionCode": 6,
+  "unityTests": {
+    "total": 89,
+    "passed": 89,
+    "failed": 0
+  },
+  "pythonTests": {
+    "total": 26,
+    "passed": 26
+  },
+  "usbUnicodeProbe": "passed on actual Quest with synthetic text; probe-only files removed",
+  "validationLimits": [
+    "No two-physical-headset human acceptance claimed",
+    "No new campus gateway or translation-quality trial",
+    "Controller and keyboard usability require human acceptance"
+  ],
+  "evidence": [
+    "build/records-tests-final.xml",
+    "build/records-tests-final.log",
+    "build/records-android.log",
+    "build/records-device-probe/result.json"
+  ],
+  "apkBytes": 116428596,
+  "apkSHA256": "17cdf79075309d892d140401db83e1a40943aa2176309987b148cf5d3234b939",
+  "installed": true,
+  "deviceProbe": {
+    "paired": false,
+    "synthetic_record_persisted": false,
+    "restored": true,
+    "limitation": "TimeoutError: app pairing not observed or record probe incomplete"
+  },
+  "startup": "Blocked by Quest Guardian/reprojected system dialog; no Ready evidence observed"
+}

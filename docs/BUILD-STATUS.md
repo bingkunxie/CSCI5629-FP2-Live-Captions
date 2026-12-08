@@ -1,3 +1,19 @@
+# v0.4.0 meeting records — December 8, 2026
+
+Implemented both-speaker meeting records, source correction/retranslation and translation-only retry. A pages, B confirms/retries and X edits during review; agenda is collapsed by default. See [workflow](Meeting-Records.md), [中文操作说明](Meeting-Records.zh-CN.md), and [项目简报](Project-Brief.zh-CN.md).
+
+- Final Unity EditMode suite: **89/89 passed**, 0 failed (`build/records-tests-final.xml/log`).
+- Python relay/editor suite: **26/26 passed**, including real TCP reconnect replay, duplicate-publication handling, Unicode HTTP editing and stale/cross-origin request rejection.
+- Actual Quest USB source-editor probe: Unicode and shell-special characters round-tripped as data; synthetic probe files removed. This checks the USB text path, not human headset keyboard usability.
+- Android **0.4.0 / versionCode 6** built successfully. APK size **116428596 bytes**; SHA256 `17cdf79075309d892d140401db83e1a40943aa2176309987b148cf5d3234b939`. Staged-key scan, decompressed APK credential/private-data scan and obsolete-shader check passed.
+- Installed with `adb install -r` on the connected Quest; version verified and existing private configuration/notes retained.
+- Device application-level record probe **could not complete**: Quest reported `Launch is blocked because: a Reprojected OS dialog is currently showing`, with Guardian as the reason. No `[FP2] Ready` evidence was observed for this run. The probe's original private files were restored and verified; system dialogs were not bypassed.
+- No new campus gateway calls, actual two-headset human trial, or translation-accuracy evaluation in this release. Historical evidence below remains historical.
+
+Records are capped at 500 local turns. Relay replay is bounded to 500 in-memory results and is lost on relay restart. Drafts remain in memory; accepted pending publication is stored privately. Full synchronization requires both new APKs and the updated relay.
+
+---
+
 # Final project build status
 
 ## Thumbstick input fix — November 12, 2026

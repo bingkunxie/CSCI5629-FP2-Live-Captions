@@ -8,11 +8,14 @@ using System.Threading.Tasks;
 using UnityEngine;
 
 // Optional trusted-LAN transport. Never sends the course key or microphone audio.
-[Serializable] public sealed class PairConfig { public string host, role, token; public int port = 8766; }
+[Serializable] public sealed class PairConfig { public string host, role, token; public int port = 8766; [NonSerialized] public string afterMeeting = ""; [NonSerialized] public int afterSequence; }
 [Serializable] public sealed class PairPacket
 {
     public string type, token, role, owner, turn, phase, source, translation, sourceLanguage, message;
-    public bool granted, paired;
+    public bool granted, paired, reviewed;
+    public string utcTime, originalSource, afterMeeting;
+    public int sequence, afterSequence;
+    public double processingSeconds;
     public int revision;
     public string eventId, reaction, itemId, meetingId;
     public int agendaVersion;
@@ -48,7 +51,7 @@ public sealed class QuestPairTransport : IDisposable
                 using var stream = client.GetStream();
                 stream.ReadTimeout = 2000; stream.WriteTimeout = 2000;
                 using var writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, true) { AutoFlush = true };
-                writer.WriteLine(JsonUtility.ToJson(new PairPacket { type="join", role=config.role, token=config.token }));
+                writer.WriteLine(JsonUtility.ToJson(new PairPacket { type="join", role=config.role, token=config.token, afterMeeting=config.afterMeeting, afterSequence=config.afterSequence }));
                 var line = new StringBuilder();
                 var buffer = new byte[8192];
                 var decoder = Encoding.UTF8.GetDecoder();
@@ -77,11 +80,11 @@ public sealed class QuestPairTransport : IDisposable
                                 {
                                     packet.receivedAt = System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
                                     Received.Enqueue(packet);
-                                    while (Received.Count > 128) Received.TryDequeue(out _);
+                                    while (Received.Count > 1024) Received.TryDequeue(out _);
                                 }
                             }
                             else line.Append(chars[i]);
-                            if (line.Length > 65536) throw new IOException();
+                            if (line.Length > 262144) throw new IOException();
                         }
                     }
                     if ((DateTime.UtcNow - lastMessage).TotalSeconds > 4) throw new IOException();

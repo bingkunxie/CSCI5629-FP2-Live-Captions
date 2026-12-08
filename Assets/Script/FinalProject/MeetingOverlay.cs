@@ -29,7 +29,44 @@ public sealed class MeetingOverlay : MonoBehaviour
     private bool toastPreview;
     private string L(string text)=>UiText.Get(text,chinese);
     private double toastUntil;
+    private RectTransform agendaBoard;
     private TouchScreenKeyboard keyboard;
+    private Action<string> correctionSaved;
+    public bool CorrectionOpen => correctionSaved!=null && editor!=null && editor.gameObject.activeSelf;
+    public Func<bool> CanOpenAuxiliary;
+    private int TextLimit => correctionSaved!=null ? 8000 : 60;
+    public void OpenCorrection(string source, Action<string> save)
+    {
+        CloseEditor();palette.gameObject.SetActive(false);
+        correctionSaved=save;draft.Clear();draft.Add(source);draftIndex=0;
+        SetEditorMode();editor.gameObject.SetActive(true);DrawDraft();
+    }
+    public void SetCorrectionText(string value)
+    {
+        if(!CorrectionOpen || string.IsNullOrWhiteSpace(value) || value.Length>8000)return;
+        if(keyboard!=null){keyboard.active=false;keyboard=null;}
+        draft[0]=value;DrawDraft();
+    }
+    private void SetEditorMode()
+    {
+        foreach(var c in choices)
+        {
+            if(c.rect.name=="Previous item" || c.rect.name=="Next item" || c.rect.name=="Add item" || c.rect.name=="Delete item")
+                c.rect.gameObject.SetActive(correctionSaved==null);
+            if(c.rect.name=="Save agenda") { c.labelKey=correctionSaved==null?"Save":"Translate again";c.label.text=L(c.labelKey); }
+        }
+    }
+    public void SaveEditor()
+    {
+        if(keyboard!=null) { draft[draftIndex]=keyboard.text;keyboard.active=false;keyboard=null; }
+        if(correctionSaved!=null)
+        {
+            string text=draft.Count>0?draft[0].Trim():"";
+            if(text.Length==0 || text.Length>TextLimit)return;
+            var save=correctionSaved;CloseEditor();save(text);
+        }
+        else AgendaSaved?.Invoke(draft.ToArray(),draftVersion);
+    }
     private InputAction reactionMenuAction, agendaEditAction;
     private bool rightMenuHeld=true, leftMenuHeld=true;
     public bool GestureShortcut=true;
@@ -44,6 +81,7 @@ public sealed class MeetingOverlay : MonoBehaviour
     {
         anchor=parent;font=textFont;tracking=trackingSpace;
         var board=Panel("Meeting agenda",anchor,new Vector2(800,0),new Vector2(560,690),new Color(.035f,.10f,.12f,.78f));
+        agendaBoard=board;
         title=Text(board,"Agenda title","MEETING AGENDA",new Vector2(0,-15),new Vector2(520,42),27);
         for(int i=0;i<6;i++)
         {
@@ -55,6 +93,10 @@ public sealed class MeetingOverlay : MonoBehaviour
         Button(board,"Edit agenda","Edit agenda",new Vector2(-132,-570),new Vector2(250,48),OpenEditor);
         Button(board,"Reactions","Reactions",new Vector2(132,-570),new Vector2(250,48),TogglePalette);
         message=Text(board,"Meeting status","",new Vector2(0,-627),new Vector2(520,55),18);
+        Button(anchor,"Meeting tools toggle","Agenda",new Vector2(100,72),new Vector2(230,52),()=>{
+            if(CanOpenAuxiliary==null || CanOpenAuxiliary())agendaBoard.gameObject.SetActive(!agendaBoard.gameObject.activeSelf);
+        });
+        agendaBoard.gameObject.SetActive(false);
         // Always-visible compact toggle, with a translucent collapsible palette.
         Button(anchor,"Reactions toggle","Reactions +",new Vector2(360,72),new Vector2(230,52),TogglePalette);
         palette=Panel("Reaction palette",anchor,new Vector2(0,245),new Vector2(900,166),new Color(.05f,.14f,.18f,.82f));
@@ -154,7 +196,7 @@ public sealed class MeetingOverlay : MonoBehaviour
     }
     public void TogglePalette()
     {
-        if(palette==null)return;
+        if(palette==null || (CanOpenAuxiliary!=null && !CanOpenAuxiliary()))return;
         bool open=!palette.gameObject.activeSelf;
         if(open){ModalOpened?.Invoke();CloseEditor();}
         palette.gameObject.SetActive(open);
@@ -186,27 +228,35 @@ public sealed class MeetingOverlay : MonoBehaviour
         Button(editor,"Backspace","Backspace",new Vector2(115,-452),new Vector2(200,47),Backspace);
         Button(editor,"System keyboard","System keyboard",new Vector2(350,-452),new Vector2(240,47),OpenSystemKeyboard);
         Button(editor,"Save agenda","Save",new Vector2(-180,-520),new Vector2(280,50),
-            ()=>AgendaSaved?.Invoke(draft.ToArray(),draftVersion));
+            SaveEditor);
         Button(editor,"Cancel edit","Cancel",new Vector2(180,-520),new Vector2(280,50),CloseEditor);
         editor.gameObject.SetActive(false);
     }
     public void OpenEditor()
     {
-        if(editor==null)return;
+        if(editor==null || (CanOpenAuxiliary!=null && !CanOpenAuxiliary()))return;
+        CloseEditor();SetEditorMode();
         ModalOpened?.Invoke();palette.gameObject.SetActive(false);
         draft.Clear();draft.AddRange(agenda.items.Select(x=>x.text));if(draft.Count==0)draft.Add("");
         draftIndex=0;draftVersion=agenda.agendaVersion;editor.gameObject.SetActive(true);DrawDraft();
     }
-    public void CloseEditor(){if(keyboard!=null)keyboard.active=false;keyboard=null;editor.gameObject.SetActive(false);}
+    public void CloseEditor(){if(keyboard!=null)keyboard.active=false;keyboard=null;correctionSaved=null;editor.gameObject.SetActive(false);}
     private void DrawDraft()
     {
+        if(correctionSaved!=null)
+        {
+            // Keep the editable tail legible; system keyboard can edit anywhere in the full text.
+            string value=draft.Count>0?draft[0]:"";
+            draftText.text=L("Edit recognized source / USB laptop editor")+"\n"+(value.Length>180?"…"+value.Substring(value.Length-180):value)+"|";
+            return;
+        }
         draftText.text=(chinese?"编辑要点 ":"Edit item ")+(draft.Count==0?0:draftIndex+1)+"/"+draft.Count+
             L("   (max 6 items / 60 characters)\n")+(draft.Count==0?"":draft[draftIndex])+"|";
     }
     private void Append(string value)
     {
         if(draft.Count==0){draft.Add("");draftIndex=0;}
-        if(draft[draftIndex].Length+value.Length<=MeetingAgenda.MaxLength)draft[draftIndex]+=value;
+        if(draft[draftIndex].Length+value.Length<=TextLimit)draft[draftIndex]+=value;
         DrawDraft();
     }
     private void Backspace()
@@ -222,7 +272,7 @@ public sealed class MeetingOverlay : MonoBehaviour
     {
         if(draft.Count==0){draft.Add("");draftIndex=0;}
         if(TouchScreenKeyboard.isSupported)
-            keyboard=TouchScreenKeyboard.Open(draft[draftIndex],TouchScreenKeyboardType.Default,false,false,false,false,L("Agenda item"),60);
+            keyboard=TouchScreenKeyboard.Open(draft[draftIndex],TouchScreenKeyboardType.Default,false,false,false,false,L(correctionSaved!=null?"Edit recognized source":"Agenda item"),TextLimit);
         else SetStatus(chinese?"可用屏幕按键或电脑离线页面输入。":"Use the VR keys or the offline laptop editor.");
     }
     private bool GetRay(out Ray ray)
@@ -312,7 +362,7 @@ public sealed class MeetingOverlay : MonoBehaviour
         if(keyboard!=null && keyboard.status==TouchScreenKeyboard.Status.Done)
         {
             string value=keyboard.text.Replace("\r"," ").Replace("\n"," ");
-            if(value.Length<=60)draft[draftIndex]=value;
+            if(value.Length<=TextLimit)draft[draftIndex]=value;
             keyboard=null;DrawDraft();
         }
 #if UNITY_EDITOR

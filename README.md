@@ -1,4 +1,6 @@
-**Latest: v0.3.2 thumbstick fix** — corrected right-stick reactions and left-stick agenda input. 73 Unity tests passed; APK installed on Quest 3. [Input details](docs/Controller-Input.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.3.2-thumbstick-fix).
+**Latest: v0.4.0 meeting records** — both speakers' records, source correction/retranslation, and retry without recording again. **A pages; B confirms/retries; X edits during review.** Agenda is collapsed by default. [New workflow and USB Chinese editor](docs/Meeting-Records.md) · [中文项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.4.0-meeting-records).
+
+**Previous: v0.3.2 thumbstick fix** — corrected right-stick reactions and left-stick agenda input. 73 Unity tests passed; APK installed on Quest 3. [Input details](docs/Controller-Input.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.3.2-thumbstick-fix).
 
 Independent Unity project for Quest 3 Mandarin–English captions, optional translated speech, and thumbs-up effects.
 
@@ -24,11 +26,11 @@ Standalone test: the user confirmed successful translation after disconnecting U
 
 **Progress, November 11, 2026:** the full Unity EditMode run passed 56 tests, and 12 Python relay tests passed. A development APK is available from [GitHub Releases](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases). It installed and launched on Quest 3; the user confirmed the panel displays normally. Two-physical-headset and campus gateway checks remain pending. See [build and device verification](docs/BUILD-STATUS.md).
 
-Noise conditioning, transcript review, a persistent conversation notebook and selectable speech accents are implemented from the **right grip** tools menu. Review is on by default. Press A through the draft pages and again on the last page to accept, save and optionally speak the turn. See [controls and limits](docs/Conversation-Improvements.md).
+Noise conditioning, transcript review, a persistent conversation notebook and selectable speech accents are implemented from the **right grip** tools menu. Review is on by default. Press A through draft pages, B to confirm/save, or X to correct the recognized source and translate again. After a translation failure, B retries with the retained source. Paired notes include both speakers; see [meeting records](docs/Meeting-Records.md). See [controls and limits](docs/Conversation-Improvements.md).
 
 ## Two-headset turn-taking
 
-Optional LAN pairing gives each Quest a fixed A/B identity. While A records, B displays a waiting message in **B's selected source language** and cannot start a competing recording. A local Python relay arbitrates simultaneous requests, tracks disconnects and forwards confirmed results. This coordination works without campus gateway access; speech processing still needs the gateway. See [pair setup, controls and offline checks](docs/Two-Quest-Session.md).
+Optional LAN pairing gives each Quest a fixed A/B identity. While A records, B displays a waiting message in **B's selected source language** and cannot start a competing recording. A local Python relay arbitrates simultaneous requests, tracks disconnects and forwards confirmed results. The v0.4.0 relay also assigns meeting IDs/order and replays up to 500 in-memory results on reconnect. Use the updated relay with both updated APKs. This coordination works without campus gateway access; speech processing still needs the gateway. See [pair setup, controls and offline checks](docs/Two-Quest-Session.md).
 
 ## Open and run
 

@@ -51,7 +51,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             using var directory = activity.Call<AndroidJavaObject>("getFilesDir");
             return directory.Call<string>("getAbsolutePath");
 #else
-            return Application.persistentDataPath;
+            return Environment.GetEnvironmentVariable("FP2_DATA_DIR") ?? Application.persistentDataPath;
 #endif
         }
     }
@@ -120,7 +120,12 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     public void ToggleVoice()
     {
+        if (meetingUI!=null && meetingUI.CorrectionOpen) { meetingUI.SaveEditor();return; }
         if (HandleToolsInput("apply")) return;
+        if (session!=null && session.State==CaptionState.Reviewing)
+        { RunWithPairTurn(()=>session.AcceptDraft());return; }
+        if (session!=null && session.CanRevise && session.State==CaptionState.Error)
+        { RunWithPairTurn(()=>{_ = session.RetryTranslationAsync();});return; }
         if (pairRequired && (!pairOnline || !string.IsNullOrEmpty(pairOwner))) return;
         if (voice == null) ConfigureGateway();
         if (voice == null) return;
@@ -133,9 +138,11 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     public void ToggleDirection()
     {
         if (HandleToolsInput("close")) return;
+        if(session!=null && session.HasRecoverableDraft)return;
         CancelCurrentTurn();
         if (session != null) { session.Changed -= RefreshView; session.Dispose(); session = null; }
         direction = direction == TranslationDirection.MandarinToEnglish ? TranslationDirection.EnglishToMandarin : TranslationDirection.MandarinToEnglish;
+        latestCaption=latestRemoteRecord==null?"":TargetLanguageCode==latestRemoteRecord.sourceLanguage?latestRemoteRecord.source:latestRemoteRecord.translation;
         ShowDirection();
         if (!string.IsNullOrEmpty(configuredKey))
         {
@@ -169,13 +176,10 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         if (modeText == null) return;
         string voiceMode = voice == null || !voice.Enabled ? L("OFF") : voice.State == VoiceState.Preparing ? L("preparing") :
             voice.State == VoiceState.Speaking ? L("speaking") : voice.State == VoiceState.Error ? L("unavailable; toggle to retry") : L("ON");
-        modeText.text = L("Voice: ") + voiceMode + " / " + L(VoicePresets.Name(TargetLanguageCode, CurrentVoicePreset)) +
-            L("  |  Noise filter: ") + (noiseReduction ? L("ON") : L("OFF")) + "\n" +
-            L("Review: ") + (reviewEveryTurn ? L("ON") : L("auto")) + L("  |  Speaker ") + speaker +
+        modeText.text = L("Voice: ") + voiceMode + L("  |  Speaker ") + speaker +
             L("  |  Notes: ") + (notebookEnabled ? L("ON") : L("OFF")) +
-            (notebook == null ? "" : " (" + notebook.Entries.Count + ")") + "\n" +
-            (gestures == null ? "" : UiText.Status(gestures.Status, PairChinese)) +
-            (string.IsNullOrEmpty(notebookMessage) ? "" : "  |  " + L(notebookMessage));
+            (notebook == null ? "" : " (" + notebook.Entries.Count + ")") +
+            (string.IsNullOrEmpty(notebookMessage) ? "" : "\n" + L(notebookMessage));
     }
 
     void IVoicePlayback.Play(byte[] wav)
@@ -194,7 +198,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     private void Update()
     {
-        PairTick();
+        PairTick();PollSourceCorrection();
         if (voice != null && voice.State == VoiceState.Speaking && !voiceOutput.isPlaying) voice.PlaybackEnded();
         if (recording != null && Time.realtimeSinceStartup - recordingStarted >= maxRecordingSeconds) StopListening();
     }
@@ -205,7 +209,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         Debug.Log("[FP2] Trigger begin state=" + (session == null ? "Unconfigured" : session.State.ToString()));
         if (!isActiveAndEnabled) return;
         if (meetingUI != null && meetingUI.TryConsumeTrigger()) return;
-        if (toolsOpen || historyOpen) return;
+        if (toolsOpen || historyOpen || pendingPairAction!=null || pendingRecord!=null) return;
         if (session == null) ConfigureGateway();
         if (session == null) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -262,7 +266,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             {
                 cleaned.SetData(conditioned.Samples, 0);
                 byte[] wav = WavUtility.FromAudioClip(cleaned, conditioned.Samples.Length);
-                _ = session.SubmitAsync(wav, reviewEveryTurn || conditioned.NeedsReview);
+                _ = session.SubmitAsync(wav, reviewEveryTurn || pairRequired || conditioned.NeedsReview);
             }
             finally { Destroy(cleaned); }
         }
@@ -272,6 +276,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     public void CancelCurrentTurn()
     {
+        if(meetingUI!=null && meetingUI.CorrectionOpen) { meetingUI.CloseEditor();RefreshView();return; }
         ReleasePairTurn();
         Debug.Log("[FP2] Cancel state=" + (session == null ? "Unconfigured" : session.State.ToString()) + " recording=" + (recording != null));
         if (recording != null)
@@ -283,7 +288,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         session?.Cancel();
         if (!toolsOpen && !historyOpen && session != null)
         {
-            captionText.text = session.Caption.Length > 0 ? session.Caption : L("Ready for the next speaker.");
+            captionText.text = !string.IsNullOrEmpty(latestCaption) ? latestCaption : session.Caption.Length > 0 ? session.Caption : L("Ready for the next speaker.");
             captionText.pageToDisplay = 1;
         }
     }
@@ -291,6 +296,12 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     public void ToggleHeight()
     {
         if (HandleToolsInput("previous")) return;
+        if(session!=null && session.CanRevise)
+        {
+            if(meetingUI!=null && !meetingUI.CorrectionOpen)
+                OpenSourceCorrection();
+            return;
+        }
         upper = !upper;
         panel.localPosition = new Vector3(0, upper ? -0.25f : -0.50f, 1.5f);
     }
@@ -298,10 +309,9 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     public void NextPage()
     {
         if (HandleToolsInput("next")) return;
+        if(meetingUI!=null && meetingUI.CorrectionOpen)return;
         captionText.ForceMeshUpdate();
         int count = Math.Max(1, captionText.textInfo.pageCount);
-        if (session != null && session.State == CaptionState.Reviewing && page >= count)
-        { session.AcceptDraft(); return; }
         page = page % count + 1;
         captionText.pageToDisplay = page;
         UpdateHint();
@@ -311,11 +321,12 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     {
         if (session == null) { statusText.text=L(statusText.text); RefreshModes(); return; }
         if (!toolsOpen && !historyOpen && session.State != CaptionState.Reviewing)
-            captionText.text = session.Caption.Length > 0 ? session.Caption : L("Ready for one speaker at a time.");
+            captionText.text = !string.IsNullOrEmpty(latestCaption) ? latestCaption : session.Caption.Length > 0 ? session.Caption : L("Ready for one speaker at a time.");
         statusText.text = L(session.Status) + "  |  " + L(routeLabel);
         statusText.color = session.State == CaptionState.Error ? new Color(1f, .72f, .55f) : new Color(.65f, .93f, .83f);
         if (session.CaptionRevision > lastShownRevision)
         {
+            latestRemoteRecord=null;latestCaption=session.Caption;
             captionText.text = session.Caption;
             SaveAcceptedTurn();
             PublishPairResult();
@@ -332,6 +343,11 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             captionText.ForceMeshUpdate();
             statusText.text = L(audioQuality) + L("  |  Check each speaker separately.");
             StartCoroutine(LogCaptionFrame(captureEnded, session.TranscriptionSeconds, session.TranslationSeconds));
+        }
+        if(session.HasRecoverableDraft && session.State!=CaptionState.Reviewing)
+        {
+            captionText.text=L("Heard\n")+session.DraftTranscript;
+            if(session.State==CaptionState.Error)statusText.text += "  |  "+L("Source retained; B retries translation.");
         }
         // A previous caption stays visible but is explicitly identified during the next turn.
         if (session.CaptionIsPrevious && session.State != CaptionState.Reviewing) statusText.text += L("  |  Previous translation");
@@ -353,16 +369,19 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         if (toolsOpen || historyOpen) return;
         if (session != null && session.State == CaptionState.Reviewing)
         {
-            hintText.text = L("A: next page / accept on last page   |   LEFT trigger: discard\n") +
-                L("Hold RIGHT trigger to repeat with one speaker   |   RIGHT grip: tools");
+            hintText.text = L("A: next page   |   B: confirm   |   X: edit source\nLEFT trigger: discard   |   Hold RIGHT trigger: record again");
             return;
+        }
+        if(session!=null && session.CanRevise)
+        {
+            hintText.text=L("B: retry translation   |   X: edit source   |   A: next page\nLEFT trigger: discard   |   Hold RIGHT trigger: record again");return;
         }
         hintText.text = L("Hold RIGHT trigger: listen   |   Release: translate   |   LEFT trigger: cancel\n") +
             L("B: voice   |   Y: language   |   X: height   |   A: next page") + (pages > 1 ? " (" + page + "/" + pages + ")" : "") + L("\nLEFT grip: camera gestures   |   RIGHT grip: tools / notebook");
     }
 
-    private void OnApplicationPause(bool paused) { if (paused) CancelCurrentTurn(); }
-    private void OnDisable() { if (meetingUI != null) meetingUI.enabled=false; CancelCurrentTurn(); toolsAction?.Disable(); AudioSettings.OnAudioConfigurationChanged -= AudioRouteChanged; }
+    private void OnApplicationPause(bool paused) { if (paused) { meetingUI?.CloseEditor(); InterruptPairTurn(); } }
+    private void OnDisable() { if (meetingUI != null) meetingUI.enabled=false; InterruptPairTurn(); toolsAction?.Disable(); AudioSettings.OnAudioConfigurationChanged -= AudioRouteChanged; }
     private void OnEnable() { if (meetingUI != null) meetingUI.enabled=true; toolsAction?.Enable(); AudioSettings.OnAudioConfigurationChanged += AudioRouteChanged; }
     private void AudioRouteChanged(bool deviceChanged)
     {

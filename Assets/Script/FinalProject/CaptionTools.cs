@@ -48,10 +48,12 @@ public sealed partial class QuestLiveCaptions
 
     public void ToggleTools()
     {
+        if(session!=null && (session.HasRecoverableDraft || session.State==CaptionState.Transcribing || session.State==CaptionState.Translating || session.State==CaptionState.Listening))
+        { statusText.text=L("Confirm or discard the current turn before opening tools."); return; }
         bool open = !toolsOpen && !historyOpen;
         CancelCurrentTurn(); toolsOpen = open; historyOpen = false; clearArmed = false;
         if (open) DrawTools();
-        else { captionText.text = session?.Caption ?? L("Ready"); captionText.pageToDisplay = 1; RefreshView(); }
+        else { captionText.text = !string.IsNullOrEmpty(latestCaption)?latestCaption:session?.Caption ?? L("Ready"); captionText.pageToDisplay = 1; RefreshView(); }
     }
 
     // Existing mapped buttons become menu navigation only while the tools view is visible.
@@ -139,7 +141,8 @@ public sealed partial class QuestLiveCaptions
         try
         {
             notebook.Add(new ConversationEntry {
-                Id = session.TurnId, UtcTime = DateTime.UtcNow.ToString("O"),
+                Id = session.TurnId, MeetingId=recordMeetingId, OriginalSource=session.PublishedOriginalTranscript,
+                Confirmation=session.WasReviewed?"Sender confirmed":"Automatic", UtcTime = DateTime.UtcNow.ToString("O"),
                 Speaker = speaker, Direction = direction.ToString(),
                 Source = session.Transcript, Translation = session.Caption,
                 Reviewed = session.WasReviewed, ProcessingSeconds = session.ProcessingSeconds
@@ -155,7 +158,7 @@ public sealed partial class QuestLiveCaptions
         else
         {
             var e = notebook.Entries[historyIndex];
-            captionText.text = L("Speaker ") + e.Speaker + "  " + e.UtcTime.Substring(0, 16) + "\n" + e.Source + "\n\n" + e.Translation;
+            captionText.text = L("Speaker ") + e.Speaker + "  " + (e.UtcTime??"").Substring(0,Math.Min(16,(e.UtcTime??"").Length)) + "\n" + e.Source + "\n\n" + e.Translation;
         }
         captionText.pageToDisplay = 1;
         statusText.text = L("Notebook ") + (notebook == null || notebook.Entries.Count == 0 ? 0 : historyIndex + 1) +

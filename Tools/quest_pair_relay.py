@@ -2,13 +2,17 @@
 import argparse
 import asyncio
 import hmac
+import math
 import json
 import secrets
 import time
+import uuid
+from datetime import datetime, timezone
+from collections import deque
 from pathlib import Path
 from meeting_features import MeetingFeatures
 
-MAX_LINE = 65536
+MAX_LINE = 262144
 LEASE_SECONDS = 6
 TURN_SECONDS = 90
 
@@ -19,6 +23,9 @@ class Room:
         self.owner = self.turn = self.phase = ""
         self.started = 0
         self.revision = 0
+        self.record_meeting_id = uuid.uuid4().hex
+        self.results = deque(maxlen=500)
+        self.result_sequence = 0
         self.meeting = MeetingFeatures(agenda_path, clock)
 
     def join(self, role, client):
@@ -47,7 +54,7 @@ class Room:
 
     def state(self):
         return dict(type="state", owner=self.owner, turn=self.turn, phase=self.phase,
-                    revision=self.revision, paired=len(self.clients) == 2)
+                    revision=self.revision, paired=len(self.clients) == 2, meetingId=self.record_meeting_id)
 
     def handle(self, role, client, message):
         self.expire()
@@ -81,8 +88,24 @@ class Room:
             language = message.get("sourceLanguage")
             if (isinstance(source, str) and isinstance(translation, str) and
                     0 < len(source) <= 8000 and 0 < len(translation) <= 8000 and language in ("zh", "en")):
-                result = dict(type="result", owner=role, turn=turn, source=source,
-                              translation=translation, sourceLanguage=language)
+                event = message.get("eventId") or turn
+                original = message.get("originalSource") or source
+                if not isinstance(event, str) or not 1 <= len(event) <= 64 or not isinstance(original, str) or len(original) > 8000:
+                    return dict(type="notice", message="Invalid meeting record.")
+                previous = next((r for r in self.results if r["eventId"] == event and r["owner"] == role), None)
+                if previous:
+                    self.clear()
+                    return previous
+                processing = message.get("processingSeconds", 0)
+                if not isinstance(processing, (int, float)) or not math.isfinite(processing) or processing < 0:
+                    processing = 0
+                self.result_sequence += 1
+                result = dict(type="result", owner=role, turn=turn, eventId=event, source=source,
+                              translation=translation, sourceLanguage=language,
+                              meetingId=self.record_meeting_id, sequence=self.result_sequence,
+                              utcTime=datetime.now(timezone.utc).isoformat(), originalSource=original,
+                              reviewed=message.get("reviewed") is True, processingSeconds=processing)
+                self.results.append(result)
                 self.clear()
                 return result
         return None
@@ -121,6 +144,12 @@ class Relay:
             self.writers[writer] = role
             self.broadcast(self.room.state())
             self.send(writer, self.room.meeting.agenda)
+            after = hello.get("afterSequence", 0) if hello.get("afterMeeting") == self.room.record_meeting_id else 0
+            if type(after) is not int or after < 0: after = 0
+            for result in self.room.results:
+                if result["sequence"] > after:
+                    self.send(writer, result)
+                    await asyncio.wait_for(writer.drain(), 2)
             while True:
                 raw = await asyncio.wait_for(reader.readline(), LEASE_SECONDS + 1)
                 if not raw:

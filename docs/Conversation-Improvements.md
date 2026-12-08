@@ -6,7 +6,7 @@ This update extends the current Unity application. It retains bidirectional tran
 
 1. Hold the right trigger while **one person** speaks, then release.
 2. The app checks audio quality, conditions the audio, and shows the recognized source and the translation for review.
-3. Use **A** to read subsequent pages. On the final page, **A** accepts the turn. Left trigger discards it. Recording another turn replaces the unaccepted draft.
+3. Use **A** to read subsequent pages and **B** to confirm the turn. **X** edits recognized source and translates again; reconfirm the new translation with B. Left trigger discards it. Recording another turn replaces the unaccepted draft. See [correction, retry and both-speaker records](Meeting-Records.md).
 4. An accepted turn enters the local notebook and, when voice is enabled, plays in the selected voice.
 5. Press **right grip** (the side squeeze button) to open tools. **X** selects the previous option, **A** selects the next option, **B** applies it, and **Y** or right grip closes tools. Editor equivalents are F1, H, Right Arrow, V and L.
 6. Choose Voice accent to cycle voices for the current translation output language. Exit tools and toggle voice with B to hear the last accepted translation. Changing accent stops pending speech.
@@ -26,7 +26,7 @@ Starting a recording stops generated speech. Audio configuration changes cancel 
 
 ## Conversation notebook
 
-Accepted turns include the recognized original, translated text, UTC time, manual speaker label, language direction, review status and processing duration. A repeated translation is a new turn, while a repeated save of the same turn ID is deduplicated. Discarded or cancelled drafts are excluded.
+Accepted turns include source, translation, UTC time, speaker, language direction, review status and processing duration. v0.4.0 additionally retains meeting identity and pre-correction recognition, and saves both speakers in paired mode. Received review means sender confirmation. See [record retention and replay limits](Meeting-Records.md). A repeated translation is a new turn, while a repeated save of the same turn ID is deduplicated. Discarded or cancelled drafts are excluded.
 
 Storage is private app data in files/conversation-notebook.dat. Atomic snapshots keep a backup for recovery. The notebook retains the latest 500 turns. Disable saving in Tools when desired. It stores text, not microphone recordings.
 
@@ -56,4 +56,4 @@ Azure voice reference: https://learn.microsoft.com/en-us/azure/ai-services/speec
 
 Core regressions cover review/accept/discard, cancellation of old work, silence/clipping checks, low-frequency attenuation, channel handling, Unicode notebook round trips, deduplication, backup recovery, save failures and voice preset IDs. Existing caption, translated-voice and gesture regressions are also retained.
 
-The full Unity EditMode regression suite now passes 56 tests, including these features and paired-headset logic. APK and hardware status is recorded separately. Campus TTS testing resumed on November 12: all five presets returned valid audio, and the user confirmed headset playback through the USB laptop relay. Other campus-dependent acceptance remains pending. See [BUILD-STATUS.md](BUILD-STATUS.md) for the current verification status. Synthetic filter tests demonstrate signal processing behavior; recognition accuracy in noisy or overlapping conversation requires controlled device trials.
+The earlier conversation-improvements Unity EditMode regression suite passed 56 tests, including these features and paired-headset logic. APK and hardware status is recorded separately. Campus TTS testing resumed on November 12: all five presets returned valid audio, and the user confirmed headset playback through the USB laptop relay. Other campus-dependent acceptance remains pending. See [BUILD-STATUS.md](BUILD-STATUS.md) for the current verification status. Synthetic filter tests demonstrate signal processing behavior; recognition accuracy in noisy or overlapping conversation requires controlled device trials.

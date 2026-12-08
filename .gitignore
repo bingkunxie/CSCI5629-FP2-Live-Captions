@@ -68,3 +68,10 @@ meeting-agenda.json
 meeting-agenda-import.json
 meeting-agenda-import.json.applied
 meeting-agenda.dat*
+# Private caption records and temporary corrections
+conversation-notebook.dat*
+meeting-record-cursor.json*
+pending-meeting-record.json*
+caption-source-draft.json*
+caption-source-edit.json*
+NotebookExports/
