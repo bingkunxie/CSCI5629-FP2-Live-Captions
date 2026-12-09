@@ -12,7 +12,10 @@ using UnityEngine;
 [Serializable] public sealed class PairPacket
 {
     public string type, token, role, owner, turn, phase, source, translation, sourceLanguage, message;
-    public bool granted, paired, reviewed;
+    public bool granted, paired, reviewed, busy;
+    public FP2.Captions.MeetingContext workflow;
+    public string action, title;
+    public int workflowVersion;
     public string utcTime, originalSource, afterMeeting;
     public int sequence, afterSequence;
     public double processingSeconds;

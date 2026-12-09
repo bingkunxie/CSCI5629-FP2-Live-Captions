@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-08",
+  "version": "0.5.0",
+  "androidVersionCode": 7,
+  "unity": {
+    "passed": 103,
+    "failed": 0,
+    "report": "build/workflow-tests-release.xml"
+  },
+  "python": {
+    "passed": 37,
+    "failed": 0
+  },
+  "ui": "Actual runtime views rendered in Editor using synthetic data, inspected in Chinese and English",
+  "coverage": [
+    "prepare/live/review transitions",
+    "busy draft/editor protection",
+    "current-meeting history/report isolation",
+    "next meeting retains notes",
+    "source language preserves user content",
+    "stranded outgoing record archive",
+    "persisted relay identity and sequence",
+    "two TCP clients synchronize meeting stages"
+  ],
+  "limits": [
+    "No new campus gateway calls",
+    "No human evaluation",
+    "No two physical headset acceptance"
+  ],
+  "apk": {
+    "sha256": "e5d488e1ebc9422cb165f5539f63c374d425ebb46fcfc3c557bf527d9feb7d17",
+    "bytes": 116553992,
+    "privacyScan": "passed",
+    "obsoleteShaderCheck": "passed",
+    "installedVersion": "0.5.0 / 7"
+  },
+  "device": "Installed preserving data; current launch produced [FP2] Ready via retained USB relay. Original private configuration hashes unchanged. No human controller/visual acceptance performed."
+}

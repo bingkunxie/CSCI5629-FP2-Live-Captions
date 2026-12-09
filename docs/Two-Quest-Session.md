@@ -1,3 +1,5 @@
+> v0.5.0 update: start from meeting preparation; right grip opens meeting home. Meeting identity now persists across restarts. See [current workflow](Meeting-Workflow.md) / [中文说明](Meeting-Workflow.zh-CN.md). Historical controls/evidence below apply where unchanged.
+
 # Two Quest headsets: turn-taking and translated wait messages
 
 Both headsets run the same development APK. A laptop on the same trusted Wi-Fi runs the Python coordinator. This pairing channel does not call the campus gateway. Speech recognition, translation and TTS still use the existing gateway.
@@ -22,7 +24,7 @@ Use Python 3.10 or newer (standard library only). Find the laptop's Wi-Fi IPv4 a
 
 Replace the sample IP with the actual laptop address. The service listens on TCP port 8766. If Windows asks, allow Python on your trusted private network. Keep the terminal running. The config directory receives pair-A.json, pair-B.json and a random room token; retain it to reuse the same room after restarting.
 
-Traffic is plaintext on the trusted LAN, including accepted captions and the room token. Do not expose/forward port 8766 to the Internet. No course key, audio or gateway credentials travel through this coordinator. The server does not persist conversations to disk. v0.4.0 keeps the latest 500 delivered results in memory for reconnect replay; restarting the relay clears this cache and starts a new meeting ID. Local headset notes remain intact.
+Traffic is plaintext on the trusted LAN, including accepted captions and the room token. Do not expose/forward port 8766 to the Internet. No course key, audio or gateway credentials travel through this coordinator. The server does not persist conversations to disk. v0.4.0 keeps the latest 500 delivered results in memory for reconnect replay; restarting the relay clears this cache; v0.5.0 preserves the meeting ID and stage. Local headset notes remain intact.
 
 ## Configure each Quest once
 

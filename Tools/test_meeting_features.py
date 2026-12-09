@@ -6,6 +6,7 @@ class MeetingTests(unittest.TestCase):
     def setUp(self):
         self.now=0
         self.room=Room(lambda:self.now)
+        self.room.workflow.change("start",0)
         self.a,self.b=object(),object()
         self.room.join("A",self.a);self.room.join("B",self.b)
     def send(self,role,**m):return self.room.handle(role,self.a if role=="A" else self.b,m)

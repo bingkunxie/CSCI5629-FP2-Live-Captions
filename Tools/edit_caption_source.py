@@ -7,19 +7,19 @@ from urllib.parse import urlsplit
 
 PACKAGE = 'edu.umn.csci5629.livecaptions'
 PAGE = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>译文纠错 / Caption correction</title><style>
+<title>会议文字编辑 / Meeting text editor</title><style>
 body{font:18px system-ui;max-width:760px;margin:40px auto;padding:24px;background:#f4f5ef;color:#193c37}
 textarea{box-sizing:border-box;width:100%;min-height:240px;font:inherit;padding:16px;border:1px solid #aac0b6;border-radius:12px}
 button{font:inherit;padding:12px 20px;background:#285d50;color:white;border:0;border-radius:8px;margin:16px 10px 0 0}p{line-height:1.6}
-</style><h1>修改识别原文 / Correct source</h1>
-<p>在头显审核界面按 X，再点“载入草稿”。修改后发送回头显，按 B 重新翻译，再按 B 确认发布。<br>
-Press X in the headset, load the draft, edit and send it back. Press B in the headset to translate again, then B to confirm.</p>
+</style><h1>修改会议文字 / Edit meeting text</h1>
+<p>在头显打开“会议名称”或按 X 纠错，再点“载入草稿”。发送后回到头显按 B 应用。纠错后的译文仍需再次确认。<br>
+Open Meeting title or press X to correct source in the headset. Load, edit and send back. Press B in the headset to apply. Corrected translations still require confirmation.</p>
 <textarea id="source" maxlength="8000" aria-label="识别原文 / Recognized source"></textarea>
 <button id="load">载入草稿 / Load</button><button id="send" disabled>发送到头显 / Send</button>
 <p id="status" role="status"></p><script>
 let id='';const source=document.getElementById('source'),status=document.getElementById('status'),send=document.getElementById('send');
 document.getElementById('load').onclick=async()=>{try{let r=await fetch('/draft');if(!r.ok)throw Error();let d=await r.json();id=d.id;source.value=d.source;send.disabled=false;status.textContent='已载入 / Loaded'}catch{status.textContent='请连接 USB，并在头显按 X 打开纠错 / Connect USB and open correction with X'}};
-send.onclick=async()=>{try{let r=await fetch('/draft',{method:'POST',headers:{'Content-Type':'application/json','X-Caption-Editor':'1'},body:JSON.stringify({id,source:source.value})});if(!r.ok)throw Error();status.textContent='已发送。请在头显检查，按 B 重新翻译，再确认发布。 / Sent. Review in headset, translate again, then confirm.'}catch{status.textContent='发送失败或草稿已变化，请重新载入 / Draft changed or send failed; reload'}};
+send.onclick=async()=>{try{let r=await fetch('/draft',{method:'POST',headers:{'Content-Type':'application/json','X-Caption-Editor':'1'},body:JSON.stringify({id,source:source.value})});if(!r.ok)throw Error();status.textContent='已发送。请回到头显检查并按 B 应用。 / Sent. Review in the headset and press B to apply.'}catch{status.textContent='发送失败或草稿已变化，请重新载入 / Draft changed or send failed; reload'}};
 </script></html>'''.encode('utf-8')
 
 class Device:

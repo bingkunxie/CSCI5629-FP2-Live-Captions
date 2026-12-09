@@ -1,3 +1,18 @@
+# v0.5.0 meeting workflow — December 8, 2026
+
+Prepare → Converse → Review is implemented across the application and paired relay. [Workflow guide](Meeting-Workflow.md) · [中文使用说明](Meeting-Workflow.zh-CN.md).
+
+- **103/103 Unity EditMode tests passed**, 0 failures (`build/workflow-tests-release.xml`).
+- **37/37 Python tests passed**, including actual TCP clients and persistent relay metadata/sequence.
+- Chinese/English actual runtime UI rendered in Editor with synthetic sample data and visually inspected; screenshots are explicitly labeled as Editor previews.
+- Android **0.5.0 / versionCode 7** built; APK **116553992 bytes**, SHA256 `e5d488e1ebc9422cb165f5539f63c374d425ebb46fcfc3c557bf527d9feb7d17`. Saved-credential/decompressed APK scan and obsolete-shader checks passed.
+- Installed using `adb install -r` on the connected Quest, retaining existing private app data. Current launch logged [FP2] Ready using the retained USB relay. Original private configuration hashes matched before/after installation. This is startup evidence, not human interaction acceptance.
+- No new campus gateway requests, real two-headset user trial or human evaluation were performed. Historical checks below remain historical.
+
+Meeting metadata and sequence now survive restarts; replay remains bounded to 500 memory-only messages. Local notebook retains up to 500 turns. User-confirmed archiving can preserve stranded outgoing packets without sending them into a new meeting. Reports include saved turns and agenda, not inferred summaries. See [machine-readable evidence](workflow-validation-2026-12-08.json).
+
+---
+
 # v0.4.0 meeting records — December 8, 2026
 
 Implemented both-speaker meeting records, source correction/retranslation and translation-only retry. A pages, B confirms/retries and X edits during review; agenda is collapsed by default. See [workflow](Meeting-Records.md), [中文操作说明](Meeting-Records.zh-CN.md), and [项目简报](Project-Brief.zh-CN.md).

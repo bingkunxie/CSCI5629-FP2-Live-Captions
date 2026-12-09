@@ -1,3 +1,5 @@
+> v0.5.0 update: start from meeting preparation; right grip opens meeting home. Meeting identity now persists across restarts. See [current workflow](Meeting-Workflow.md) / [中文说明](Meeting-Workflow.zh-CN.md). Historical controls/evidence below apply where unchanged.
+
 # Meeting records, correction and recovery (v0.4.0)
 
 The main workflow is **record → translate → review/correct → confirm → meeting record**. The main status shows voice, speaker and saved-turn count. Agenda is collapsed by default; its button opens the optional panel. Existing reactions, voice presets and agenda editing remain available.
@@ -35,7 +37,7 @@ After successful recognition the source is retained in memory even if translatio
 With saving enabled, both headsets store both speakers' delivered turns, including source, translation, speaker, UTC time, meeting ID, confirmation origin, original recognition, relay sequence and processing time. Received confirmation means **sender confirmed**, not independently reviewed by the receiver. Paired recordings always require confirmation. Single-headset automatic mode is explicitly marked Automatic.
 
 - Local notebook format v2 reads existing v1 notes. The next save upgrades the format; old notes are retained. Do not downgrade the APK after upgrading notes without exporting first.
-- One relay run defines one paired meeting. Restarting the relay begins a new meeting ID; each standalone app launch has its own ID. Old meetings remain in the notebook.
+- In v0.5.0, explicit preparation/start/end defines a meeting. Both standalone and paired meeting identity/stage survive normal restarts. Prepare next meeting creates a new ID; old saved turns remain in the notebook.
 - Stable record IDs deduplicate sender echo/reconnect delivery. The relay stamps ordering and UTC time. A result received while Tools/Notebook is open is retained and displayed after closing the menu.
 - Accepted outgoing paired records have a private persistent outbox. Recording waits while publication is unacknowledged; reconnecting both peers retries automatically. This prevents silently treating an unsent turn as synchronized.
 - The relay keeps the latest **500** results in memory for reconnect replay; it does not persist conversations on the laptop. Restarting the relay loses this replay cache. Headset notes already saved remain intact. This is not unlimited or cross-relay durable synchronization.

@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from collections import deque
 from pathlib import Path
 from meeting_features import MeetingFeatures
+from meeting_workflow import MeetingWorkflow
 
 MAX_LINE = 262144
 LEASE_SECONDS = 6
@@ -23,15 +24,19 @@ class Room:
         self.owner = self.turn = self.phase = ""
         self.started = 0
         self.revision = 0
-        self.record_meeting_id = uuid.uuid4().hex
+        self.workflow = MeetingWorkflow(Path(agenda_path).with_suffix(".workflow.json") if agenda_path else None)
+        self.record_meeting_id = self.workflow.value["id"]
+        self.busy = {}
         self.results = deque(maxlen=500)
-        self.result_sequence = 0
+        self.result_sequence = self.workflow.value["lastSequence"]
         self.meeting = MeetingFeatures(agenda_path, clock)
+        self.meeting.agenda["meetingId"]=self.record_meeting_id
 
     def join(self, role, client):
         if role not in ("A", "B") or role in self.clients:
             return False
         self.clients[role] = (client, self.clock())
+        self.busy[role] = True
         return True
 
     def clear(self):
@@ -41,6 +46,7 @@ class Room:
     def leave(self, role, client):
         if role in self.clients and self.clients[role][0] is client:
             del self.clients[role]
+            self.busy.pop(role, None)
             if self.owner == role:
                 self.clear()
 
@@ -54,7 +60,7 @@ class Room:
 
     def state(self):
         return dict(type="state", owner=self.owner, turn=self.turn, phase=self.phase,
-                    revision=self.revision, paired=len(self.clients) == 2, meetingId=self.record_meeting_id)
+                    revision=self.revision, paired=len(self.clients) == 2, meetingId=self.record_meeting_id, workflowVersion=1)
 
     def handle(self, role, client, message):
         self.expire()
@@ -63,14 +69,37 @@ class Room:
         self.clients[role] = (client, self.clock())
         op = message.get("type")
         turn = message.get("turn", "")
+        if op == "availability":
+            if type(message.get("busy")) is bool:self.busy[role]=message["busy"]
+            return None
+        if op == "workflow_change":
+            try:
+                action=message.get("action")
+                if action in ("start","end") and len(self.clients)!=2:
+                    raise ValueError("Connect both headsets before changing the meeting stage.")
+                old=dict(self.workflow.value)
+                response=self.workflow.change(action,message.get("revision"),message.get("title"),bool(self.owner) or any(self.busy.values()))
+                if action=="new":
+                    try:self.meeting.commit([],self.workflow.value["id"])
+                    except OSError:
+                        self.workflow.commit(old)
+                        raise
+                    self.results.clear();self.result_sequence=0
+                self.record_meeting_id=self.workflow.value["id"]
+                return response
+            except (ValueError,OSError):
+                return dict(type="notice",message="Finish current work, connect both headsets, and retry the meeting action.")
+        if op in ("agenda_replace","agenda_set") and self.workflow.value["phase"]=="review":
+            return dict(type="notice",message="This meeting is finished. Prepare a new meeting to edit its agenda.")
         if op in ("reaction", "agenda_get", "agenda_replace", "agenda_set"):
             result = self.meeting.handle(role, message, len(self.clients) == 2)
             return dict(result, eventId=message.get("eventId", "")) if result and result["type"] == "agenda" else result
         if op == "acquire":
             if not isinstance(turn, str) or not 1 <= len(turn) <= 64:
                 return dict(type="error", message="Invalid turn")
-            if not self.owner and len(self.clients) == 2:
+            if not self.owner and len(self.clients) == 2 and self.workflow.value["phase"]=="live":
                 self.owner, self.turn, self.phase = role, turn, "speaking"
+                self.busy[role]=True
                 self.started = self.clock()
                 self.revision += 1
             return dict(type="grant", turn=turn, granted=self.owner == role and self.turn == turn)
@@ -84,6 +113,8 @@ class Room:
         elif op == "release":
             self.clear()
         elif op == "result":
+            if message.get("meetingId") and message["meetingId"]!=self.record_meeting_id:
+                return dict(type="notice",message="This record belongs to an earlier meeting; retained locally.")
             source, translation = message.get("source"), message.get("translation")
             language = message.get("sourceLanguage")
             if (isinstance(source, str) and isinstance(translation, str) and
@@ -99,6 +130,8 @@ class Room:
                 processing = message.get("processingSeconds", 0)
                 if not isinstance(processing, (int, float)) or not math.isfinite(processing) or processing < 0:
                     processing = 0
+                try:self.workflow.record_sequence(self.result_sequence+1)
+                except OSError:return dict(type="notice",message="Meeting state could not be saved; retry synchronization.")
                 self.result_sequence += 1
                 result = dict(type="result", owner=role, turn=turn, eventId=event, source=source,
                               translation=translation, sourceLanguage=language,
@@ -143,6 +176,7 @@ class Relay:
             role = candidate
             self.writers[writer] = role
             self.broadcast(self.room.state())
+            self.send(writer, self.room.workflow.packet())
             self.send(writer, self.room.meeting.agenda)
             after = hello.get("afterSequence", 0) if hello.get("afterMeeting") == self.room.record_meeting_id else 0
             if type(after) is not int or after < 0: after = 0
@@ -159,12 +193,15 @@ class Relay:
                     break
                 response = self.room.handle(role, writer, message)
                 if response:
-                    if response["type"] in ("result", "reaction", "agenda"):
+                    if response["type"] in ("result", "reaction", "agenda", "workflow"):
                         self.broadcast(response)
+                        if response["type"]=="workflow":self.broadcast(self.room.meeting.agenda)
                     else:
                         self.send(writer, response)
                         if response["type"] == "notice" and message.get("type", "").startswith("agenda"):
                             self.send(writer, self.room.meeting.agenda)
+                    if response["type"]=="notice" and message.get("type")=="workflow_change":
+                        self.send(writer,self.room.workflow.packet());self.send(writer,self.room.meeting.agenda)
                     if response["type"] == "error":
                         break
                 self.broadcast(self.room.state())
@@ -191,6 +228,14 @@ class Relay:
             if method == "GET" and path == "/":
                 body = Path(__file__).with_name("meeting_editor.html").read_bytes()
                 mime = "text/html; charset=utf-8"
+            elif method == "GET" and path == "/workflow":
+                body=json.dumps(self.room.workflow.value,ensure_ascii=False).encode();mime="application/json"
+            elif method == "POST" and path == "/workflow" and headers.get("x-fp2-editor")=="1":
+                length=int(headers.get("content-length","0"))
+                if not 0<length<=4096:raise ValueError("Invalid size")
+                value=json.loads(await asyncio.wait_for(reader.readexactly(length),5))
+                result=self.room.workflow.change("rename",value.get("revision"),value.get("title"),bool(self.room.owner))
+                self.broadcast(result);body=json.dumps(result,ensure_ascii=False).encode();mime="application/json"
             elif method == "GET" and path == "/agenda":
                 body = json.dumps(self.room.meeting.agenda, ensure_ascii=False).encode()
                 mime = "application/json"
@@ -201,6 +246,7 @@ class Relay:
                 message = json.loads(await asyncio.wait_for(reader.readexactly(length), 5))
                 if message.get("type") not in ("agenda_replace", "agenda_set"):
                     raise ValueError("Invalid operation")
+                if self.room.workflow.value["phase"]=="review":raise ValueError("Meeting finished")
                 result = self.room.meeting.handle("host", message)
                 if result["type"] == "agenda":
                     self.broadcast(result)

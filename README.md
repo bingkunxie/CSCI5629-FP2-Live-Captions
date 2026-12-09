@@ -1,4 +1,6 @@
-**Latest: v0.4.0 meeting records** — both speakers' records, source correction/retranslation, and retry without recording again. **A pages; B confirms/retries; X edits during review.** Agenda is collapsed by default. [New workflow and USB Chinese editor](docs/Meeting-Records.md) · [中文项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.4.0-meeting-records).
+**Latest: v0.5.0 meeting workflow** — prepare, converse and review through one meeting home; persistent meeting identity, shared stages and current-meeting reports. [Workflow guide](docs/Meeting-Workflow.md) · [中文使用说明](docs/Meeting-Workflow.zh-CN.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.5.0-meeting-workflow).
+
+**Previous: v0.4.0 meeting records** — both speakers' records, source correction/retranslation, and retry without recording again. **A pages; B confirms/retries; X edits during review.** Agenda is collapsed by default. [New workflow and USB Chinese editor](docs/Meeting-Records.md) · [中文项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.4.0-meeting-records).
 
 **Previous: v0.3.2 thumbstick fix** — corrected right-stick reactions and left-stick agenda input. 73 Unity tests passed; APK installed on Quest 3. [Input details](docs/Controller-Input.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.3.2-thumbstick-fix).
 
@@ -12,7 +14,7 @@ Independent Unity project for Quest 3 Mandarin–English captions, optional tran
 
 Reuses the course gateway HTTP/WAV helpers and Quest setup from A3. Assignment scenes and A2/A3/A4 application scripts have been removed. Caption cancellation, paging, controller mappings and UI are retained.
 
-Hold the right trigger to record; release to translate. Left trigger cancels, X changes height, and A advances long captions. B toggles translated voice, Y switches translation direction, and left grip toggles camera gesture detection. See [feature controls and validation](docs/Features.md).
+Choose **Start meeting** from preparation first. Hold the right trigger to record; release to translate. Left trigger cancels, X changes height, and A advances long captions. B toggles translated voice, Y switches translation direction, and left grip toggles camera gesture detection. See [feature controls and validation](docs/Features.md).
 
 Use the existing course key via `UMN_GATEWAY_KEY_FILE` in the Editor. No credential was copied into this project. Android setup writes the existing key into private app data using `Tools/fp2_device_setup.py`.
 
@@ -26,7 +28,7 @@ Standalone test: the user confirmed successful translation after disconnecting U
 
 **Progress, November 11, 2026:** the full Unity EditMode run passed 56 tests, and 12 Python relay tests passed. A development APK is available from [GitHub Releases](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases). It installed and launched on Quest 3; the user confirmed the panel displays normally. Two-physical-headset and campus gateway checks remain pending. See [build and device verification](docs/BUILD-STATUS.md).
 
-Noise conditioning, transcript review, a persistent conversation notebook and selectable speech accents are implemented from the **right grip** tools menu. Review is on by default. Press A through draft pages, B to confirm/save, or X to correct the recognized source and translate again. After a translation failure, B retries with the retained source. Paired notes include both speakers; see [meeting records](docs/Meeting-Records.md). See [controls and limits](docs/Conversation-Improvements.md).
+Noise conditioning, transcript review, a persistent conversation notebook and selectable speech accents are implemented from the **right grip** meeting home and Preferences. Review is on by default. Press A through draft pages, B to confirm/save, or X to correct the recognized source and translate again. After a translation failure, B retries with the retained source. Paired notes include both speakers; see [meeting records](docs/Meeting-Records.md). See [controls and limits](docs/Conversation-Improvements.md).
 
 ## Two-headset turn-taking
 

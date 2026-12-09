@@ -1,3 +1,5 @@
+> v0.5.0 update: start from meeting preparation; right grip opens meeting home. Meeting identity now persists across restarts. See [current workflow](Meeting-Workflow.md) / [中文说明](Meeting-Workflow.zh-CN.md). Historical controls/evidence below apply where unchanged.
+
 # Offline reactions and meeting agenda
 
 Both features run locally and do not call the UMN gateway. Speech recognition, translation and synthesized speech still require the gateway.

@@ -38,8 +38,8 @@ class MeetingFeatures:
             value["type"] = "agenda"
             self.agenda = value
 
-    def commit(self, items):
-        value = dict(type="agenda", meetingId=self.agenda["meetingId"],
+    def commit(self, items, meeting_id=None):
+        value = dict(type="agenda", meetingId=meeting_id or self.agenda["meetingId"],
                      agendaVersion=self.agenda["agendaVersion"] + 1, items=items)
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)

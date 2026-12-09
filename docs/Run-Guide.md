@@ -1,3 +1,5 @@
+> v0.5.0 update: start from meeting preparation; right grip opens meeting home. Meeting identity now persists across restarts. See [current workflow](Meeting-Workflow.md) / [中文说明](Meeting-Workflow.zh-CN.md). Historical controls/evidence below apply where unchanged.
+
 # FP2 Mandarin-to-English captions
 
 This first implementation records a short Mandarin utterance on Quest 3 and requests an English translation through the UMN course gateway. It is turn-based, not continuous streaming. The feature branch adds optional translated voice, reverse translation, and thumbs-up effects; see [Features](Features.md) for the additional controls and validation status.

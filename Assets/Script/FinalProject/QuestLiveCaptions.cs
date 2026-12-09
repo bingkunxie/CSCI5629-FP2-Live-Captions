@@ -63,6 +63,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         InitializeTools();
         InitializePair();
         InitializeMeeting();
+        InitializeWorkflow();
         ShowDirection();
         statusText.text = L("Ready to configure");
         UpdateHint();
@@ -120,7 +121,8 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     public void ToggleVoice()
     {
-        if (meetingUI!=null && meetingUI.CorrectionOpen) { meetingUI.SaveEditor();return; }
+        if (meetingUI!=null && (meetingUI.CorrectionOpen || (workflow!=null && meetingUI.EditorVisible))) { meetingUI.SaveEditor();return; }
+        if (HandleWorkflowInput("apply")) return;
         if (HandleToolsInput("apply")) return;
         if (session!=null && session.State==CaptionState.Reviewing)
         { RunWithPairTurn(()=>session.AcceptDraft());return; }
@@ -137,6 +139,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     public void ToggleDirection()
     {
+        if (HandleWorkflowInput("close")) return;
         if (HandleToolsInput("close")) return;
         if(session!=null && session.HasRecoverableDraft)return;
         CancelCurrentTurn();
@@ -169,6 +172,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         captionText.text = PairChinese ? "英文译文将显示在这里。" : "Mandarin translations will appear here.";
         captionText.ForceMeshUpdate();
         RefreshModes();
+        if(meetingUI!=null && meetingUI.WorkflowVisible)DrawWorkflowView();
     }
 
     private void RefreshModes()
@@ -178,7 +182,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             voice.State == VoiceState.Speaking ? L("speaking") : voice.State == VoiceState.Error ? L("unavailable; toggle to retry") : L("ON");
         modeText.text = L("Voice: ") + voiceMode + L("  |  Speaker ") + speaker +
             L("  |  Notes: ") + (notebookEnabled ? L("ON") : L("OFF")) +
-            (notebook == null ? "" : " (" + notebook.Entries.Count + ")") +
+            (notebook == null ? "" : " (" + (workflow==null?notebook.Entries.Count:MeetingTurnCount) + ")") +
             (string.IsNullOrEmpty(notebookMessage) ? "" : "\n" + L(notebookMessage));
     }
 
@@ -198,7 +202,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     private void Update()
     {
-        PairTick();PollSourceCorrection();
+        PairTick();PollSourceCorrection();WorkflowTick();
         if (voice != null && voice.State == VoiceState.Speaking && !voiceOutput.isPlaying) voice.PlaybackEnded();
         if (recording != null && Time.realtimeSinceStartup - recordingStarted >= maxRecordingSeconds) StopListening();
     }
@@ -210,6 +214,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         if (!isActiveAndEnabled) return;
         if (meetingUI != null && meetingUI.TryConsumeTrigger()) return;
         if (toolsOpen || historyOpen || pendingPairAction!=null || pendingRecord!=null) return;
+        if(workflow!=null && (workflow.phase!="live" || (pairRequired&&!workflowOnline))) {DrawWorkflowView();return;}
         if (session == null) ConfigureGateway();
         if (session == null) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -277,6 +282,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     public void CancelCurrentTurn()
     {
         if(meetingUI!=null && meetingUI.CorrectionOpen) { meetingUI.CloseEditor();RefreshView();return; }
+        if(workflow!=null && meetingUI.WorkflowVisible){HandleWorkflowInput("close");return;}
         ReleasePairTurn();
         Debug.Log("[FP2] Cancel state=" + (session == null ? "Unconfigured" : session.State.ToString()) + " recording=" + (recording != null));
         if (recording != null)
@@ -295,6 +301,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     public void ToggleHeight()
     {
+        if (HandleWorkflowInput("previous")) return;
         if (HandleToolsInput("previous")) return;
         if(session!=null && session.CanRevise)
         {
@@ -308,6 +315,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     public void NextPage()
     {
+        if (HandleWorkflowInput("next")) return;
         if (HandleToolsInput("next")) return;
         if(meetingUI!=null && meetingUI.CorrectionOpen)return;
         captionText.ForceMeshUpdate();
@@ -377,7 +385,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             hintText.text=L("B: retry translation   |   X: edit source   |   A: next page\nLEFT trigger: discard   |   Hold RIGHT trigger: record again");return;
         }
         hintText.text = L("Hold RIGHT trigger: listen   |   Release: translate   |   LEFT trigger: cancel\n") +
-            L("B: voice   |   Y: language   |   X: height   |   A: next page") + (pages > 1 ? " (" + page + "/" + pages + ")" : "") + L("\nLEFT grip: camera gestures   |   RIGHT grip: tools / notebook");
+            L("B: voice   |   Y: language   |   X: height   |   A: next page") + (pages > 1 ? " (" + page + "/" + pages + ")" : "") + (workflow==null?L("\nLEFT grip: camera gestures   |   RIGHT grip: tools / notebook"):W("\nRIGHT grip: meeting home   |   LEFT grip: camera gestures","\n右握把：会议首页   |   左握把：摄像头手势"));
     }
 
     private void OnApplicationPause(bool paused) { if (paused) { meetingUI?.CloseEditor(); InterruptPairTurn(); } }

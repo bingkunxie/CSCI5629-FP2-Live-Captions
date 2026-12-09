@@ -47,6 +47,7 @@ public sealed partial class QuestLiveCaptions
     }
     private void SendReaction(string kind)
     {
+        if(workflow!=null && workflow.phase!="live")return;
         if(!reactionGate.TrySend(kind,MeetingNow)){meetingUI.SetStatus("Wait a moment before another reaction.");return;}
         string id=Guid.NewGuid().ToString("N");
         if(pairRequired)
@@ -58,6 +59,7 @@ public sealed partial class QuestLiveCaptions
     }
     private void SaveMeetingDraft(string[] lines,int version)
     {
+        if(workflow!=null && workflow.phase=="review")return;
         try
         {
             var candidate=MeetingAgenda.Replace(meetingAgenda,lines);
@@ -71,7 +73,7 @@ public sealed partial class QuestLiveCaptions
             else
             {
                 if(agendaStore==null)throw new IOException();
-                agendaStore.Save(candidate);meetingAgenda=candidate;meetingUI.SetAgenda(candidate);meetingUI.CloseEditor();
+                agendaStore.Save(candidate);meetingAgenda=candidate;meetingUI.SetAgenda(candidate);if(workflow!=null)PersistWorkflow(workflow);meetingUI.CloseEditor();
                 meetingUI.SetStatus("Agenda saved on this headset.");
             }
         }
@@ -80,6 +82,7 @@ public sealed partial class QuestLiveCaptions
     }
     private void SetAgendaDone(string id,bool done)
     {
+        if(workflow!=null && workflow.phase=="review")return;
         try
         {
             if(pairRequired)
@@ -91,7 +94,7 @@ public sealed partial class QuestLiveCaptions
             {
                 if(agendaStore==null)throw new IOException();
                 var next=MeetingAgenda.SetDone(meetingAgenda,id,done);
-                agendaStore.Save(next);meetingAgenda=next;meetingUI.SetAgenda(next);
+                agendaStore.Save(next);meetingAgenda=next;meetingUI.SetAgenda(next);if(workflow!=null)PersistWorkflow(workflow);
                 meetingUI.SetStatus("Completion saved.");
             }
         }
@@ -99,6 +102,12 @@ public sealed partial class QuestLiveCaptions
     }
     private bool HandleMeetingPacket(PairPacket packet)
     {
+        if(packet.type=="workflow")
+        {
+            try {if(packet.workflow!=null && (workflow==null || workflow.id!=packet.workflow.id || workflow.revision!=packet.workflow.revision))workflowNotice="";AcceptWorkflow(packet.workflow,true);if(meetingUI.WorkflowVisible)DrawWorkflowView();}
+            catch(Exception){workflowNotice=W("Invalid meeting state; reconnect to the updated relay.","会议状态无效，请重新连接新版中继。");}
+            return true;
+        }
         if(meetingUI==null)return false;
         if(packet.type=="reaction")
         {
@@ -115,7 +124,7 @@ public sealed partial class QuestLiveCaptions
             {
                 var next=new AgendaSnapshot{meetingId=packet.meetingId,agendaVersion=packet.agendaVersion,items=packet.items};
                 MeetingAgenda.Validate(next);meetingAgenda=next;meetingUI.SetAgenda(next);
-                try {agendaStore?.Save(next);}catch(Exception){meetingUI.SetStatus("Agenda synchronized; local backup unavailable.");}
+                try {agendaStore?.Save(next);if(workflow!=null && workflowOnline)PersistWorkflow(workflow);}catch(Exception){meetingUI.SetStatus("Agenda synchronized; local backup unavailable.");}
                 if(!string.IsNullOrEmpty(pendingAgendaSave)&&packet.eventId==pendingAgendaSave)
                 {pendingAgendaSave="";meetingUI.CloseEditor();meetingUI.SetStatus("Shared agenda saved.");}
                 Debug.Log("[FP2 Meeting] Agenda synchronized: "+next.items.Length+" items, revision "+next.agendaVersion);
@@ -123,7 +132,7 @@ public sealed partial class QuestLiveCaptions
             catch(Exception){meetingUI.SetStatus("Invalid shared agenda ignored.");}
             return true;
         }
-        if(packet.type=="notice"){meetingUI.SetStatus(packet.message);return true;}
+        if(packet.type=="notice"){workflowNotice=L(packet.message);meetingUI.SetStatus(packet.message);if(meetingUI.WorkflowVisible)DrawWorkflowView();return true;}
         return false;
     }
 }

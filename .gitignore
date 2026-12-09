@@ -75,3 +75,11 @@ pending-meeting-record.json*
 caption-source-draft.json*
 caption-source-edit.json*
 NotebookExports/
+# Private meeting lifecycle and archived metadata
+meeting-workflow.json*
+paired-meeting-workflow.json*
+meeting-agenda.workflow.json*
+meeting-agenda.workflow.tmp
+MeetingSessions/
+
+UnsentMeetingRecords/

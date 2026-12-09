@@ -7,6 +7,7 @@ class RoomTests(unittest.TestCase):
     def setUp(self):
         self.now = 0
         self.room = Room(lambda: self.now)
+        self.room.workflow.change("start",0)
         self.a, self.b = object(), object()
         self.room.join("A", self.a)
         self.room.join("B", self.b)
@@ -63,6 +64,7 @@ class RoomTests(unittest.TestCase):
 class NetworkTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.relay=Relay("test-room-token-not-a-course-key")
+        self.relay.room.workflow.change("start",0)
         self.server=await asyncio.start_server(self.relay.connection,"127.0.0.1",0)
         self.port=self.server.sockets[0].getsockname()[1]
         self.connections=[]

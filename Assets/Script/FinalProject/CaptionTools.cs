@@ -48,6 +48,11 @@ public sealed partial class QuestLiveCaptions
 
     public void ToggleTools()
     {
+        if(workflow!=null)
+        {
+            if(meetingUI.EditorVisible){meetingUI.CloseEditor();ShowWorkflowHome();return;}
+            if(meetingUI.WorkflowVisible && workflow.phase=="live")ReturnToCaptions();else ShowWorkflowHome();return;
+        }
         if(session!=null && (session.HasRecoverableDraft || session.State==CaptionState.Transcribing || session.State==CaptionState.Translating || session.State==CaptionState.Listening))
         { statusText.text=L("Confirm or discard the current turn before opening tools."); return; }
         bool open = !toolsOpen && !historyOpen;
@@ -63,8 +68,8 @@ public sealed partial class QuestLiveCaptions
         if (command == "close") { ToggleTools(); return true; }
         if (historyOpen)
         {
-            int count = notebook?.Entries.Count ?? 0;
-            if (command == "apply") ExportNotebook();
+            int count = VisibleHistory().Count;
+            if (command == "apply") {if(historyMeetingId!=null && workflow!=null){historyOpen=false;ExportCurrentMeeting();return true;}ExportNotebook();}
             else if (count > 0)
             {
                 captionText.ForceMeshUpdate();
@@ -75,13 +80,14 @@ public sealed partial class QuestLiveCaptions
             DrawHistory(); return true;
         }
         if (command == "apply") ActivateTool();
-        else { toolsIndex = (toolsIndex + (command == "next" ? 1 : 8)) % 9; clearArmed = false; }
+        else { int count=workflow==null?9:7;toolsIndex = (toolsIndex + (command == "next" ? 1 : count-1)) % count; clearArmed = false; }
         if (toolsOpen) DrawTools();
         return true;
     }
 
     private void DrawTools()
     {
+        if(workflow!=null){DrawMeetingPreferences();return;}
         string[] rows = {
             L("Noise reduction  ") + (noiseReduction ? L("ON") : L("OFF")),
             L("Review every turn  ") + (reviewEveryTurn ? L("ON") : L("OFF")),
@@ -106,6 +112,7 @@ public sealed partial class QuestLiveCaptions
 
     private void ActivateTool()
     {
+        if(workflow!=null){ActivateMeetingPreference();return;}
         switch (toolsIndex)
         {
             case 0: noiseReduction = !noiseReduction; break;
@@ -154,15 +161,18 @@ public sealed partial class QuestLiveCaptions
 
     private void DrawHistory()
     {
-        if (notebook == null || notebook.Entries.Count == 0) captionText.text = L("Your notebook is empty.");
+        var visible=VisibleHistory();
+        if (visible.Count == 0) captionText.text = L("Your notebook is empty.");
         else
         {
-            var e = notebook.Entries[historyIndex];
+            historyIndex=Math.Max(0,Math.Min(historyIndex,visible.Count-1));
+            var e = visible[historyIndex];
             captionText.text = L("Speaker ") + e.Speaker + "  " + (e.UtcTime??"").Substring(0,Math.Min(16,(e.UtcTime??"").Length)) + "\n" + e.Source + "\n\n" + e.Translation;
         }
         captionText.pageToDisplay = 1;
-        statusText.text = L("Notebook ") + (notebook == null || notebook.Entries.Count == 0 ? 0 : historyIndex + 1) +
-            "/" + (notebook?.Entries.Count ?? 0) + "   |   " + L(notebookMessage);
+        statusText.text = L("Notebook ") + (visible.Count == 0 ? 0 : historyIndex + 1) +
+            "/" + visible.Count + "   |   " + L(notebookMessage);
+        if(workflow!=null){hintText.text=W("X: previous turn | A: next page / turn | B: export | RIGHT grip: meeting home","X：上一条 | A：翻页／下一条 | B：导出 | 右握把：会议首页");return;}
         hintText.text = L("X: previous turn   |   A: next page / turn   |   B: export\nY or RIGHT grip: return to captions");
     }
 

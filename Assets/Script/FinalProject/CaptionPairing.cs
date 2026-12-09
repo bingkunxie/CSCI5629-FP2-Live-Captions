@@ -174,7 +174,7 @@ public sealed partial class QuestLiveCaptions
                 if (HandleMeetingPacket(packet)) continue;
                 if (packet.type == "disconnected" || packet.type == "error")
                 {
-                    pairOnline = pairReady = false;recordSaveBlocked=false;
+                    pairOnline = pairReady = false;workflowOnline=false;recordSaveBlocked=false;
                     pendingAgendaSave = "";
                     InterruptPairTurn();
                     pairOwner = "";
@@ -182,7 +182,8 @@ public sealed partial class QuestLiveCaptions
                 else if (packet.type == "state")
                 {
                     pairOnline = true; pairReady = packet.paired;
-                    if(!string.IsNullOrEmpty(packet.meetingId)) recordMeetingId=packet.meetingId;
+                    if(workflow==null && !string.IsNullOrEmpty(packet.meetingId)) recordMeetingId=packet.meetingId;
+                    if(workflow!=null && packet.workflowVersion<1)workflowOnline=false;
                     pairLastState = Time.realtimeSinceStartup;
                     pairOwner = packet.owner ?? ""; pairRemotePhase = packet.phase ?? "";
                     // Lost lease: cancel local work; its late completion must not publish.
@@ -213,7 +214,7 @@ public sealed partial class QuestLiveCaptions
         }
         if (pairOnline && Time.realtimeSinceStartup - pairLastState > 4)
         {
-            pairOnline = pairReady = false;
+            pairOnline = pairReady = false;workflowOnline=false;
             InterruptPairTurn(); pairOwner = "";
         }
         if (!string.IsNullOrEmpty(pairTurn) && session != null)
@@ -230,7 +231,7 @@ public sealed partial class QuestLiveCaptions
                 }
             }
         }
-        if(pendingRecord!=null && pairOnline && pairReady && string.IsNullOrEmpty(pairOwner) && string.IsNullOrEmpty(pairTurn) && Time.realtimeSinceStartup>=nextRecordRetry)
+        if(pendingRecord!=null && (workflow==null || (workflowOnline && workflow.phase=="live" && (string.IsNullOrEmpty(pendingRecord.meetingId) || pendingRecord.meetingId==workflow.id))) && pairOnline && pairReady && string.IsNullOrEmpty(pairOwner) && string.IsNullOrEmpty(pairTurn) && Time.realtimeSinceStartup>=nextRecordRetry)
             RunWithPairTurn(SendPendingRecord);
         DrawPairStatus();
     }
@@ -238,7 +239,7 @@ public sealed partial class QuestLiveCaptions
     private void PublishPairResult()
     {
         if (!pairRequired || string.IsNullOrEmpty(pairTurn)) return;
-        pendingRecord=new PairPacket { type="result", turn=pairTurn, source=session.Transcript,
+        pendingRecord=new PairPacket { type="result", turn=pairTurn, meetingId=recordMeetingId, source=session.Transcript,
             translation=session.Caption, sourceLanguage=PairChinese ? "zh" : "en",
             eventId=session.TurnId, originalSource=session.PublishedOriginalTranscript, reviewed=session.WasReviewed, processingSeconds=session.ProcessingSeconds };
         try { File.WriteAllText(PendingRecordPath+".tmp",JsonUtility.ToJson(pendingRecord));

@@ -92,12 +92,13 @@ namespace FP2.Captions
             if (File.Exists(path)) File.Replace(temporary, path, path + ".bak");
             else File.Move(temporary, path);
         }
-        public string ToMarkdown()
+        public string ToMarkdown(string meetingId = null)
         {
             var text = new StringBuilder("# Conversation notebook\n\nTimes use UTC. Speaker labels are selected manually.\n\n");
             string meeting = null;
             foreach (var e in entries)
             {
+                if(meetingId!=null && e.MeetingId!=meetingId)continue;
                 if (meeting != e.MeetingId)
                 { meeting = e.MeetingId; text.Append("# Meeting ").Append(string.IsNullOrEmpty(meeting)?"Legacy notes":meeting).Append("\n\n"); }
                 text.Append("## ").Append(e.UtcTime).Append(" / ").Append(e.Speaker).Append('\n');

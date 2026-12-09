@@ -178,6 +178,14 @@ namespace FP2.Captions
             { "USB editor unavailable; use headset keyboard", "USB 编辑器暂不可用，请用头显键盘" },
             { "Could not read correction; original draft retained", "修改内容读取失败，原草稿已保留" },
             { "Agenda", "会议纲要" },
+            { "Meeting home", "会议首页" },
+            { "Finish current work, connect both headsets, and retry the meeting action.", "请先处理当前内容，连接双方后再重试会议操作。" },
+            { "This meeting is finished. Prepare a new meeting to edit its agenda.", "本场会议已结束。请准备新会议后再编辑纲要。" },
+            { "This record belongs to an earlier meeting; retained locally.", "这条记录属于上一场会议，已保留在本机。" },
+            { "Meeting state could not be saved; retry synchronization.", "会议状态保存失败，请重试同步。" },
+            { "Finish or discard the current turn and wait for synchronization.", "请先完成或放弃本轮内容，并等待同步。" },
+            { "Meeting stage changed. Please try again.", "会议阶段已改变，请重试。" },
+            { "Connect both headsets before changing the meeting stage.", "请先连接双方头显，再切换会议阶段。" },
         };
         public static string Get(string text, bool chinese)
         {
