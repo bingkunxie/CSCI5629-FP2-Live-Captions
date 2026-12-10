@@ -1,6 +1,6 @@
 # Noise reduction, conversation notes and voice accents
 
-> Historical feature notes / 历史说明：v0.7 的当前页面、按键和电脑入口请以 [使用指南](UI-Guide.zh-CN.md)及[完整截图](Screenshots.md)为准。此前许可证阻塞已解除，旧设计草图不代表当前界面。
+> Historical feature notes / 历史说明：v0.8 的当前页面、按键和电脑入口请以 [使用指南](UI-Guide.zh-CN.md)及[完整截图](Screenshots.md)为准。此前许可证阻塞已解除，旧设计草图不代表当前界面。
 
 This update extends the current Unity application. It retains bidirectional translation and existing gesture effects.
 

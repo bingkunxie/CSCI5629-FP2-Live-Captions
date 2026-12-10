@@ -172,6 +172,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     {
         meetingUI?.SetLanguage(PairChinese);
         languageLabel.text = PairChinese ? "普通话 → 英语" : "English → Mandarin";
+        captionText.richText=false;
         captionText.text = PairChinese ? "英文译文将显示在这里。" : "Mandarin translations will appear here.";
         captionText.ForceMeshUpdate();
         RefreshModes();
@@ -183,6 +184,16 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         if (modeText == null) return;
         string voiceMode = voice == null || !voice.Enabled ? L("OFF") : voice.State == VoiceState.Preparing ? L("preparing") :
             voice.State == VoiceState.Speaking ? L("speaking") : voice.State == VoiceState.Error ? L("unavailable; toggle to retry") : L("ON");
+        if(workflow!=null)
+        {
+            string message=string.IsNullOrEmpty(notebookMessage)?"":L(notebookMessage);
+            if(!notebookEnabled && message.Length==0)message=W("Recording notes is off","会议记录已关闭");
+            if(voice!=null && voice.Enabled && (voice.State==VoiceState.Preparing || voice.State==VoiceState.Speaking || voice.State==VoiceState.Error))
+                message=(message.Length>0?message+"  ·  ":"")+L("Voice: ")+voiceMode;
+            modeText.text=message;
+            modeText.gameObject.SetActive(message.Length>0 && meetingUI!=null && !meetingUI.WorkflowVisible && !meetingUI.EditorVisible);
+            return;
+        }
         modeText.text = L("Voice: ") + voiceMode + L("  |  Speaker ") + speaker +
             L("  |  Notes: ") + (notebookEnabled ? L("ON") : L("OFF")) +
             (notebook == null ? "" : " (" + (workflow==null?notebook.Entries.Count:MeetingTurnCount) + ")") +
@@ -299,6 +310,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         session?.Cancel();
         if (!toolsOpen && !historyOpen && session != null)
         {
+            captionText.richText=false;
             captionText.text = !string.IsNullOrEmpty(latestCaption) ? latestCaption : session.Caption.Length > 0 ? session.Caption : L("Ready for the next speaker.");
             captionText.pageToDisplay = 1;
         }
@@ -333,6 +345,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     private void RefreshView()
     {
+        ApplyCaptionTypography();captionText.richText=false;
         if (session == null) { statusText.text=L(statusText.text); RefreshModes(); return; }
         if (!toolsOpen && !historyOpen && session.State != CaptionState.Reviewing)
             captionText.text = !string.IsNullOrEmpty(latestCaption) ? latestCaption : session.Caption.Length > 0 ? session.Caption : L("Ready for one speaker at a time.");
@@ -350,11 +363,9 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             if (!session.WasReviewed) StartCoroutine(LogCaptionFrame(captureEnded, session.TranscriptionSeconds, session.TranslationSeconds));
             if (voice != null) _ = voice.PresentAsync(session.Caption, TargetLanguageCode);
         }
-        float readingScale=new[]{1f,1.12f,1.25f}[experience.textSize];
-        captionText.fontSize=(session.State==CaptionState.Reviewing?30:34)*readingScale;captionText.lineSpacing=4;
         if (session.State == CaptionState.Reviewing)
         {
-            captionText.text = L("Heard\n") + session.DraftTranscript + L("\nTranslation\n") + session.DraftCaption;
+            captionText.richText=true;captionText.text=ReadingText(session.DraftTranscript,session.DraftCaption);
             page = 1; captionText.pageToDisplay = 1;
             captionText.ForceMeshUpdate();
             statusText.text = L(audioQuality) + L("  |  Check each speaker separately.");
@@ -362,7 +373,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         }
         if(session.HasRecoverableDraft && session.State!=CaptionState.Reviewing)
         {
-            captionText.text=L("Heard\n")+session.DraftTranscript;
+            captionText.richText=true;captionText.text=ReadingText(session.DraftTranscript,null);
             if(session.State==CaptionState.Error)statusText.text += "  |  "+L("Source retained; B retries translation.");
         }
         // A previous caption stays visible but is explicitly identified during the next turn.
@@ -383,7 +394,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     private void DrawCaptionStatus()
     {
         if(session==null || toolsOpen || historyOpen)return;
-        if(session.State==CaptionState.Reviewing)statusText.text=W("Check the original and translation. Nothing saved yet.","请核对原文和译文；当前内容尚未保存。");
+        if(session.State==CaptionState.Reviewing)statusText.text=W("Review before saving","待核对 · 尚未保存");
         else if(session.State==CaptionState.Error && session.HasRecoverableDraft)statusText.text=L(session.Status)+W("\nOriginal retained. B retries translation.","\n原文已保留；按 B 重试翻译。");
         else if(session.State==CaptionState.Transcribing)statusText.text=W("Recognizing speech… Please wait.","正在识别语音，请稍候。");
         else if(session.State==CaptionState.Translating)statusText.text=W("Translating… Please wait.","正在翻译，请稍候。");
@@ -402,9 +413,9 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         if(workflow!=null)
         {
             if(toolsOpen || historyOpen)return;
-            if(session!=null && session.State==CaptionState.Reviewing)hintText.text=W("B confirm & save  ·  X edit original  ·  A next page\nLeft trigger discard  ·  Right trigger record again","B 确认并保存  ·  X 修改原文  ·  A 翻页\n左扳机放弃  ·  右扳机重新录音");
+            if(session!=null && session.State==CaptionState.Reviewing)hintText.text=W("B confirm & save  ·  X edit original\nLeft trigger discard  ·  Right trigger record again","B 确认并保存  ·  X 修改原文\n左扳机放弃  ·  右扳机重新录音")+(pages>1?W("  ·  A next page","  ·  A 翻页"):"");
             else if(session!=null && session.CanRevise)hintText.text=W("B retry translation  ·  X edit original\nOriginal retained  ·  Left trigger discard","B 重试翻译  ·  X 修改原文\n原文已保留  ·  左扳机放弃");
-            else hintText.text=W("Hold right trigger to speak; release to translate.\nY / right grip: meeting home","按住右扳机说话，松开翻译。\nY／右握把：会议首页")+(pages>1?W("   ·   A next / X previous","   ·   A 下一页／X 上一页"):"");
+            else hintText.text=W("Hold right trigger to speak  ·  Y / right grip: meeting home","按住右扳机说话  ·  Y／右握把：会议首页")+(pages>1?W("   ·   A next / X previous","   ·   A 下一页／X 上一页"):"");
             if(pages>1)hintText.text+=W("   ·   Page ","   ·   正文 ")+page+"/"+pages;
             return;
         }

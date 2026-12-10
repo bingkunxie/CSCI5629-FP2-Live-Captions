@@ -66,7 +66,7 @@ public sealed partial class QuestLiveCaptions
             latestRemoteRecord=packet;
             latestCaption=TargetLanguageCode==packet.sourceLanguage?packet.source:packet.translation;
             if (!toolsOpen && !historyOpen && (session==null || !session.HasRecoverableDraft))
-            { captionText.text=latestCaption; page=1; captionText.pageToDisplay=1; }
+            { captionText.richText=false;ApplyCaptionTypography();captionText.text=latestCaption; page=1; captionText.pageToDisplay=1; }
         }
         bool saved=true;
         if (notebookEnabled && notebook!=null)

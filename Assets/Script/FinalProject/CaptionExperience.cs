@@ -40,7 +40,7 @@ public sealed partial class QuestLiveCaptions
         float distance=new[]{1.2f,1.5f,1.8f}[experience.distance];
         if(experienceInitialized){panel.localPosition=new Vector3(0,new[]{-.20f,-.35f,-.50f}[experience.height],distance);panel.localScale=originalPanelScale*(distance/1.5f);}
         float scale=new[]{1f,1.12f,1.25f}[experience.textSize];
-        captionText.fontSize=34*scale;statusText.fontSize=23;hintText.fontSize=21;modeText.fontSize=20;
+        ApplyCaptionTypography();
         meetingUI?.SetComfort(scale,experience.highContrast);
         var background=panel.GetComponent<UnityEngine.UI.Image>();if(background!=null)background.color=experience.highContrast?new Color(.025f,.065f,.075f,1):new Color(.025f,.065f,.075f,.92f);
         captionText.ForceMeshUpdate();page=Mathf.Clamp(page,1,Math.Max(1,captionText.textInfo.pageCount));captionText.pageToDisplay=page;

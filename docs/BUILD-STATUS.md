@@ -1,3 +1,18 @@
+# v0.8.0 reading hierarchy — December 10, 2026
+
+Live translation, draft review and saved-record reading now have distinct text hierarchy within the existing pages. Larger captions, quiet source/translation labels and a taller record area put content first; compact controls and contextual auxiliary text reduce competing information. [Guide](UI-Guide.zh-CN.md) · [44 UI screenshots](Screenshots.md).
+
+- **124/124 Unity tests passed**, zero failures (`reading-tests-final.xml`). Tests include literal markup rendering in both UI languages, preservation of raw confirmed/exported text, long-record pagination, page-count correctness after layout, default layout restoration and retained save warnings.
+- **59/59 Python tests passed**. Computer companion code is unchanged in this release; real USB handoff and browser interaction evidence from v0.7 remains historical below.
+- Actual Unity UI rendered in 40 screenshots using synthetic data. Chinese/English, long text and large reading size inspected. Only expected paginated overflow remains; initial long-record page totals were corrected to follow the settled active layout. Four unchanged computer screenshots are retained from v0.7.
+- Android **0.8.0 / code 10** built; APK **116585884 bytes**, SHA256 `f986de77da859145c6ebdcf03dedcc05c04a9cb6708348054f3be1a71a3f8d25`. Decompressed credential/private-data scan and obsolete-shader check passed.
+- Installed with `adb install -r`; checked private-file hashes match immediately before/after installation. Version verified and cold launch reached **[FP2] Ready**. This is startup evidence, not physical reading acceptance.
+- Focused independent source review found no blocking/important defect. Final screenshots also check the compact English action labels.
+
+[Machine-readable evidence](reading-validation-2026-12-10.json). No new human reading/comfort study, two-real-headset trial or speech-quality measurement. No changes to confirmation, stored content, export schema or network protocol. Long text remains paginated; previous notebook and replay limits still apply.
+
+---
+
 # v0.7.0 simple settings and report handoff — December 10, 2026
 
 Common settings are directly accessible, with less-used controls in named categories. Ending a meeting leads to one explicit save action; the USB computer companion retrieves the immutable current-meeting report, verifies its contents, and acknowledges completion. Pending requests survive disconnects and subsequent meetings. [Guide](UI-Guide.zh-CN.md) · [38 UI screenshots](Screenshots.md).

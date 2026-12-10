@@ -46,7 +46,7 @@ public sealed partial class QuestLiveCaptions
     private void ApplyMeetingSurface()
     {
         bool visible=meetingUI!=null && !meetingUI.WorkflowVisible && !meetingUI.EditorVisible;
-        foreach(var label in new[]{captionText,statusText,hintText,languageLabel,modeText})if(label!=null)label.gameObject.SetActive(visible);
+        foreach(var label in new[]{captionText,statusText,hintText,languageLabel,modeText})if(label!=null)label.gameObject.SetActive(visible && (label!=modeText || !string.IsNullOrEmpty(modeText.text)));
     }
     private void WritePrivateJson(string path,string text)
     {
@@ -324,12 +324,12 @@ public sealed partial class QuestLiveCaptions
             var e=records[historyIndex];string time=e.UtcTime??"";
             if(DateTimeOffset.TryParse(time,out var parsed))time=parsed.ToLocalTime().ToString("MM-dd HH:mm");
             subtitle+="   ·   "+(historyIndex+1)+" / "+records.Count+"   ·   "+W("Speaker ","发言者 ")+e.Speaker+"   "+time;
-            body=W("Original\n","原文\n")+e.Source+W("\n\nTranslation\n","\n\n译文\n")+e.Translation;
+            body=ReadingText(e.Source,e.Translation);
         }
-        string[] labels={(historyMeetingId==null?W("Export records","导出记录"):W("Save report to computer","保存报告到电脑")),W("Previous turn","上一条发言"),W("Next turn","下一条发言"),W("Read next page","阅读下一页"),W("Back to meeting","返回会议首页")};
+        string[] labels={(historyMeetingId==null?W("Export records","导出记录"):W("Save to computer","保存到电脑")),W("Previous turn","上一条发言"),W("Next turn","下一条发言"),W("Read next page","阅读下一页"),W("Back to meeting","返回会议首页")};
         Action[] actions={ExportVisibleRecords,()=>{if(historyIndex>0)historyIndex--;DrawMeetingHistory();},()=>{if(historyIndex<records.Count-1)historyIndex++;DrawMeetingHistory();},()=>{meetingUI.NextContentPage();DrawMeetingHistory();},ShowWorkflowHome};
-        meetingUI.DrawWorkflow(W("Meeting records","会议记录"),subtitle,body,labels,actions,PageNavigation,"home","history-"+historyMeetingId+"-"+historyIndex);
-        captionText.text=body; // Preserve the existing accessible text source; hidden by the shared page.
+        meetingUI.DrawWorkflow(W("Meeting records","会议记录"),subtitle,body,labels,actions,PageNavigation,"reading","history-"+historyMeetingId+"-"+historyIndex);
+        captionText.richText=false;captionText.text=records.Count>0?records[historyIndex].Source+"\n\n"+records[historyIndex].Translation:body; // Plain accessible source; hidden by the reading page.
     }
     private void ExportVisibleRecords()
     {

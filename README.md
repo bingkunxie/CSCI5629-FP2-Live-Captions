@@ -1,6 +1,6 @@
-**Latest: v0.7.0 — simple settings and report handoff.** Common settings open directly; less-used controls are grouped without cycling pages. After a meeting, choose **Save report to computer** once: the running USB companion retrieves and verifies it, then confirms the save on the headset. Disconnected requests remain queued. Start the computer assistant with `START-MEETING-COMPANION.cmd`.
+**Latest: v0.8.0 — reading hierarchy.** Live translations use larger text; review separates original and translation with quiet section labels; saved records use a taller reading area and compact controls. Routine counters leave the live surface while actionable warnings remain. Direct settings and verified automatic USB report handoff remain available through `START-MEETING-COMPANION.cmd`.
 
-[Release APK and tools](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.7.0-simple-handoff) · [使用指南](docs/UI-Guide.zh-CN.md) · [All 38 UI screenshots](docs/Screenshots.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Validation](docs/BUILD-STATUS.md).
+[Release APK and tools](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.8.0-reading-hierarchy) · [使用指南](docs/UI-Guide.zh-CN.md) · [All 44 UI screenshots](docs/Screenshots.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Validation](docs/BUILD-STATUS.md).
 
 **Previous: v0.4.0 meeting records** — both speakers' records, source correction/retranslation, and retry without recording again. **A pages; B confirms/retries; X edits during review.** Agenda is collapsed by default. [New workflow and USB Chinese editor](docs/Meeting-Records.md) · [中文项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.4.0-meeting-records).
 

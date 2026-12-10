@@ -1,0 +1,41 @@
+{
+  "version": "0.8.0",
+  "versionCode": 10,
+  "unityTests": {
+    "passed": 124,
+    "failed": 0,
+    "artifact": "reading-tests-final.xml"
+  },
+  "pythonTests": {
+    "passed": 59,
+    "failed": 0
+  },
+  "device": {
+    "version": "0.8.0",
+    "versionCode": 10,
+    "install": "Success",
+    "privateDataHashesPreserved": true,
+    "ready": [
+      "12-10 13:52:58.452 I/Unity   (31536): [FP2] Ready. Route=USB / laptop VPN relay"
+    ],
+    "crashes": [],
+    "apkBytes": 116585884,
+    "apkSha256": "f986de77da859145c6ebdcf03dedcc05c04a9cb6708348054f3be1a71a3f8d25",
+    "time": "2026-12-10T19:53:14.409940+00:00"
+  },
+  "screenshots": {
+    "total": 44,
+    "newUnityEditor": 40,
+    "unchangedBrowserFromV07": 4,
+    "syntheticData": true,
+    "nonPaginatedOverflow": false
+  },
+  "review": "No blocking or important source-review findings; initial record page count fixed after visual inspection",
+  "limits": [
+    "No new human reading/comfort evaluation",
+    "No new two-real-headset acceptance",
+    "No new speech gateway calls",
+    "Long text remains paginated",
+    "Computer UI unchanged; browser/USB handoff evidence remains v0.7 history"
+  ]
+}
