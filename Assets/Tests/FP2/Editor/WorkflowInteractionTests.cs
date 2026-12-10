@@ -30,7 +30,7 @@ public class WorkflowInteractionTests
     [Test]public void PreparationBlocksRecordingAndBStartsThenEndOpensReview()
     {
         Call("BeginListening");Assert.That(Get("recording"),Is.Null);Assert.That(Flow.phase,Is.EqualTo("preparing"));
-        Call("ToggleVoice");Assert.That(Flow.phase,Is.EqualTo("live"));Assert.That(Home,Is.False);
+        Call("ToggleVoice");Assert.That(Flow.phase,Is.EqualTo("preparing"));Assert.That(UIString("workflowHeading"),Is.EqualTo("开始前检查"));Choose(1);Assert.That(Flow.phase,Is.EqualTo("live"));Assert.That(Home,Is.False);
         Call("RequestWorkflow","end",null);Assert.That(Flow.phase,Is.EqualTo("review"));Assert.That(Home,Is.True);
         Call("BeginListening");Assert.That(Get("recording"),Is.Null);
     }
@@ -133,7 +133,7 @@ public class WorkflowInteractionTests
     {
         var body=string.Join("\n",new string[40]).Replace("\n","Long meeting sentence.\n");
         ((ConversationNotebook)Get("notebook")).Add(new ConversationEntry{Id="long",MeetingId=Flow.id,Source=body,Translation="长文本"});
-        Call("OpenWorkflowHistory",false);Choose(3);int page=(int)UI.GetType().GetProperty("ContentPage").GetValue(UI);
+        Call("OpenWorkflowHistory",false);Call("NextPage");int page=(int)UI.GetType().GetProperty("ContentPage").GetValue(UI);
         Assert.That(page,Is.GreaterThan(1));Call("DrawWorkflowView");Assert.That((int)UI.GetType().GetProperty("ContentPage").GetValue(UI),Is.EqualTo(page));
     }
     [Test]public void ReactionArtworkAlwaysHasItsRequiredCanvasRenderer()
@@ -233,7 +233,7 @@ public class WorkflowInteractionTests
         book.Add(new ConversationEntry{Id="long",MeetingId=Flow.id,Source=new string('会',1800),Translation=new string('W',1800)});
         Call("OpenWorkflowHistory",false);var ui=Get("meetingUI");var body=(Component)ui.GetType().GetField("workflowDetails",Flags).GetValue(ui);
         float height=((RectTransform)body.transform).sizeDelta.y;Assert.That((int)ui.GetType().GetProperty("ContentPages").GetValue(ui),Is.GreaterThan(1));
-        Choose(3);Assert.That((int)ui.GetType().GetProperty("ContentPage").GetValue(ui),Is.EqualTo(2));
+        Call("NextPage");Assert.That((int)ui.GetType().GetProperty("ContentPage").GetValue(ui),Is.EqualTo(2));
         Parsed(body);int pages=(int)ui.GetType().GetProperty("ContentPages").GetValue(ui);Assert.That(UIString("workflowHint"),Does.Contain("2/"+pages));
         Call("ShowWorkflowHome");Assert.That(((RectTransform)body.transform).sizeDelta.y,Is.LessThan(height));
         Assert.That((bool)body.GetType().GetProperty("richText").GetValue(body),Is.False);
@@ -246,4 +246,79 @@ public class WorkflowInteractionTests
         Call("ReturnToCaptions");Assert.That(modes.gameObject.activeSelf,Is.True);
     }
 
+
+    [Test]public async Task ReadinessTrialNeverPublishesMeetingRecords()
+    {
+        Call("OpenReadiness");Call("CreateReadinessSession",new Gateway());
+        var probe=(CaptionSession)Get("readinessSession");probe.BeginCapture();await probe.SubmitAsync(new byte[]{1},true);
+        Assert.That(probe.State,Is.EqualTo(CaptionState.Reviewing));
+        Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
+        Call("ConfirmReadiness");Assert.That((bool)Get("readinessPassed"),Is.True);
+        Assert.That(Flow.phase,Is.EqualTo("preparing"));Assert.That(((CaptionSession)Get("session")).CaptionRevision,Is.Zero);
+    }
+    [Test]public void ClosingReadinessCancelsItsSessionWithoutChangingMeeting()
+    {
+        Call("OpenReadiness");Call("CreateReadinessSession",new Gateway());
+        var probe=(CaptionSession)Get("readinessSession");probe.BeginCapture();
+        Call("CloseReadiness");Assert.That(Get("readinessSession"),Is.Null);
+        Assert.That((bool)Get("readinessPassed"),Is.False);Assert.That(Flow.phase,Is.EqualTo("preparing"));
+    }
+    [Test]public void RecordNextPreviousBrowseTurnsWithoutMenuFocus()
+    {
+        var book=(ConversationNotebook)Get("notebook");
+        book.Add(new ConversationEntry{Id="first",MeetingId=Flow.id,Source="First",Translation="第一"});
+        book.Add(new ConversationEntry{Id="second",MeetingId=Flow.id,Source="Second",Translation="第二"});
+        Call("OpenWorkflowHistory",false);Call("ToggleHeight");Assert.That(Get("historyIndex"),Is.EqualTo(0));
+        Call("NextPage");Assert.That(Get("historyIndex"),Is.EqualTo(1));
+        Call("NextPage");Assert.That(Get("historyIndex"),Is.EqualTo(1));
+    }
+    [Test]public async Task CorrectionOffersRerecordBeforeKeyboardAndBackRetainsDraft()
+    {
+        Call("RequestWorkflow","start",null);var s=(CaptionSession)Get("session");s.BeginCapture();await s.SubmitAsync(new byte[]{1},true);
+        Call("OpenSourceCorrection");Assert.That(Home,Is.True);Assert.That(UIString("workflowHeading"),Is.EqualTo("修改原文"));
+        Assert.That((bool)UI.GetType().GetProperty("EditorVisible").GetValue(UI),Is.False);
+        Call("ToggleDirection");Assert.That(Home,Is.False);Assert.That(s.DraftTranscript,Is.EqualTo("原文"));
+    }
+
+    private sealed class SlowTrial:ICaptionGateway
+    {
+        public TaskCompletionSource<string> Translation=new TaskCompletionSource<string>();
+        public Task<string> TranscribeAsync(byte[] a,CancellationToken t)=>Task.FromResult("试译原文");
+        public Task<string> TranslateAsync(string s,CancellationToken t)=>Translation.Task;
+    }
+    [Test]public async Task CancelledReadinessIgnoresLateTranslation()
+    {
+        Call("OpenReadiness");var gateway=new SlowTrial();Call("CreateReadinessSession",gateway);
+        var trial=(CaptionSession)Get("readinessSession");trial.BeginCapture();var pending=trial.SubmitAsync(new byte[]{1},true);
+        Call("CloseReadiness");gateway.Translation.SetResult("Late result");await pending;
+        Assert.That((bool)Get("readinessPassed"),Is.False);Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
+        Assert.That(trial.CaptionRevision,Is.Zero);Assert.That(UIString("workflowHeading"),Is.EqualTo("准备一场会议"));
+    }
+    [Test]public async Task FailedReadinessCannotBeConfirmedAndNewTrialInvalidatesPass()
+    {
+        Call("OpenReadiness");Call("CreateReadinessSession",new Gateway());var trial=(CaptionSession)Get("readinessSession");
+        trial.BeginCapture();trial.RejectCapture("No microphone available.");Call("ConfirmReadiness");Assert.That((bool)Get("readinessPassed"),Is.False);
+        trial.BeginCapture();await trial.SubmitAsync(new byte[]{1},true);Call("ConfirmReadiness");Assert.That((bool)Get("readinessPassed"),Is.True);
+        Call("CreateReadinessSession",new Gateway());Assert.That((bool)Get("readinessPassed"),Is.False);
+        Call("InvalidateReadiness");Assert.That(Get("readinessSession"),Is.Null);
+    }
+    [Test]public async Task ComputerCorrectionKeepsDraftUntilExplicitRetranslationAndLocalizesNotice()
+    {
+        Call("RequestWorkflow","start",null);var trial=(CaptionSession)Get("session");trial.BeginCapture();await trial.SubmitAsync(new byte[]{1},true);
+        Call("OpenSourceCorrection");Call("OpenCorrectionInput","computer");
+        Assert.That(UIString("draftText"),Does.Contain("电脑打开会议助手"));
+        UI.GetType().GetMethod("SetLanguage").Invoke(UI,new object[]{false});Assert.That(UIString("draftText"),Does.Contain("Open the computer companion"));
+        UI.GetType().GetMethod("SetCorrectionText").Invoke(UI,new object[]{"中文修正"});Assert.That(trial.DraftTranscript,Is.EqualTo("原文"));
+        Call("ToggleVoice");Assert.That(trial.DraftTranscript,Is.EqualTo("中文修正"));Assert.That(trial.State,Is.EqualTo(CaptionState.Reviewing));
+        Assert.That(trial.CaptionRevision,Is.Zero);Assert.That(Home,Is.False);
+    }
+    [Test]public void BackwardReadingCrossesToPreviousTurnsLastPage()
+    {
+        var book=(ConversationNotebook)Get("notebook");book.Add(new ConversationEntry{Id="long",MeetingId=Flow.id,Source=new string('会',1800),Translation="Long"});
+        book.Add(new ConversationEntry{Id="last",MeetingId=Flow.id,Source="Last",Translation="最后"});Call("OpenWorkflowHistory",false);
+        Call("ToggleHeight");Assert.That(Get("historyIndex"),Is.EqualTo(0));
+        int pages=(int)UI.GetType().GetProperty("ContentPages").GetValue(UI);Assert.That(pages,Is.GreaterThan(1));
+        Assert.That((int)UI.GetType().GetProperty("ContentPage").GetValue(UI),Is.EqualTo(pages));
+        Call("NextPage");Assert.That(Get("historyIndex"),Is.EqualTo(1));Assert.That((int)UI.GetType().GetProperty("ContentPage").GetValue(UI),Is.EqualTo(1));
+    }
 }

@@ -113,7 +113,7 @@ public sealed partial class QuestLiveCaptions
         }
         else
         {
-            title=W("Ready for your first meeting","可以开始第一场会议了");body=W("Practice complete. No sample was added to your records.\nY or right grip opens meeting home.\nFinish the meeting to review and export saved turns.","练习完成，示例未写入会议记录。\nY 或右握把打开会议首页。\n结束会议后，可以回顾并导出已保存内容。");
+            title=W("Practice complete · check speech next","练习完成 · 下一步检查语音");body=W("No sample was saved. Real microphone and speech access are not checked yet.\nChoose Check and start on the preparation page.\nY or right grip returns to meeting home.","示例未保存，真实麦克风和语音服务尚未检查。\n请在会前准备页选择“检查并开始”。\nY 或右握把返回会议首页。");
             labels=new[]{W("Go to meeting preparation","进入会议首页"),W("Adjust reading comfort","调整阅读舒适度")};actions=new Action[]{CloseGuide,()=>{guideOpen=false;experience.guideCompleted=true;SaveExperience();OpenComfort();}};
         }
         meetingUI.DrawWorkflow(title,W("Practice only · ","仅为练习 · ")+(guideStep+1)+" / 4",body,labels,actions,PageNavigation,"home","guide-"+guideStep);

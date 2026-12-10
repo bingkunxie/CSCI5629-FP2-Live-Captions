@@ -16,6 +16,7 @@ public sealed partial class MeetingOverlay
     public void SetComfort(float scale,bool opaque){comfortTextScale=Mathf.Clamp(scale,1,1.25f);if(workflowPanel!=null)workflowPanel.GetComponent<UnityEngine.UI.Image>().color=new Color(.025f,.075f,.09f,opaque?1:.92f);}
     public int ContentPages { get { workflowDetails.ForceMeshUpdate(); return Math.Max(1,workflowDetails.textInfo.pageCount); } }
     public int ContentPage=>workflowDetails.pageToDisplay;
+    public void SetContentPage(int value){workflowDetails.pageToDisplay=Mathf.Clamp(value,1,ContentPages);}
     public void NextContentPage(){workflowDetails.pageToDisplay=workflowDetails.pageToDisplay%ContentPages+1;}
     public bool WorkflowVisible=>workflowPanel!=null && workflowPanel.gameObject.activeSelf;
     public bool EditorVisible=>editor!=null && editor.gameObject.activeSelf;
