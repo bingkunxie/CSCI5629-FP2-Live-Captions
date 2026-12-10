@@ -147,6 +147,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         if(session!=null && session.HasRecoverableDraft)return;
         if(!changePreference)CancelCurrentTurn();else{ReleasePairTurn();voice?.Cancel();session?.Cancel();}
         if (session != null) { session.Changed -= RefreshView; session.Dispose(); session = null; }
+        InvalidateReadiness();
         direction = direction == TranslationDirection.MandarinToEnglish ? TranslationDirection.EnglishToMandarin : TranslationDirection.MandarinToEnglish;
         latestCaption=latestRemoteRecord==null?"":TargetLanguageCode==latestRemoteRecord.sourceLanguage?latestRemoteRecord.source:latestRemoteRecord.translation;
         ShowDirection();
@@ -216,7 +217,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     private void Update()
     {
-        PairTick();PollSourceCorrection();WorkflowTick();
+        PairTick();PollSourceCorrection();ReadinessTick();WorkflowTick();
         if (voice != null && voice.State == VoiceState.Speaking && !voiceOutput.isPlaying) voice.PlaybackEnded();
         if (recording != null && Time.realtimeSinceStartup - recordingStarted >= maxRecordingSeconds) StopListening();
     }
@@ -227,6 +228,8 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         Debug.Log("[FP2] Trigger begin state=" + (session == null ? "Unconfigured" : session.State.ToString()));
         if (!isActiveAndEnabled) return;
         if(GuideBeginRecording())return;
+        if(ReadinessOpen && meetingUI!=null && meetingUI.TryClickPointedChoice())return;
+        if(BeginReadinessRecording())return;
         if (meetingUI != null && meetingUI.TryConsumeTrigger()) return;
         if (toolsOpen || historyOpen || pendingPairAction!=null || pendingRecord!=null) return;
         if(workflow!=null && (workflow.phase!="live" || (pairRequired&&!workflowOnline))) {DrawWorkflowView();return;}
@@ -261,6 +264,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     public void StopListening()
     {
         if(GuideStopRecording())return;
+        if(StopReadinessRecording())return;
         StopPairTrigger();
         if (recording == null || session == null) return;
         captureEnded = Stopwatch.GetTimestamp();
@@ -297,6 +301,8 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     public void CancelCurrentTurn()
     {
+        if(ReadinessOpen){CloseReadiness();return;}
+        if(correctionChoicesOpen){CloseCorrectionChoices();return;}
         if(meetingUI!=null && meetingUI.CorrectionOpen) { meetingUI.CloseEditor();RefreshView();return; }
         if(workflow!=null && meetingUI.WorkflowVisible){HandleWorkflowInput("close");return;}
         ReleasePairTurn();
@@ -433,16 +439,18 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             L("B: voice   |   Y: language   |   X: height   |   A: next page") + (pages > 1 ? " (" + page + "/" + pages + ")" : "") + (workflow==null?L("\nLEFT grip: camera gestures   |   RIGHT grip: tools / notebook"):W("\nRIGHT grip: meeting home   |   LEFT grip: camera gestures","\n右握把：会议首页   |   左握把：摄像头手势"));
     }
 
-    private void OnApplicationPause(bool paused) { if (paused) { guideHolding=false;meetingUI?.CloseEditor(); InterruptPairTurn(); } }
-    private void OnDisable() { if (meetingUI != null) meetingUI.enabled=false; InterruptPairTurn(); toolsAction?.Disable(); AudioSettings.OnAudioConfigurationChanged -= AudioRouteChanged; }
+    private void OnApplicationPause(bool paused) { if (paused) { InvalidateReadiness();guideHolding=false;meetingUI?.CloseEditor(); InterruptPairTurn(); } }
+    private void OnDisable() { InvalidateReadiness(); if (meetingUI != null) meetingUI.enabled=false; InterruptPairTurn(); toolsAction?.Disable(); AudioSettings.OnAudioConfigurationChanged -= AudioRouteChanged; }
     private void OnEnable() { if (meetingUI != null) meetingUI.enabled=true; toolsAction?.Enable(); AudioSettings.OnAudioConfigurationChanged += AudioRouteChanged; }
     private void AudioRouteChanged(bool deviceChanged)
     {
+        InvalidateReadiness();
         CancelCurrentTurn();
         if (statusText != null) statusText.text = L("Audio device changed. Release the trigger, then try again.");
     }
     private void OnDestroy()
     {
+        DisposeReadinessTrial();
         if (gestures != null) gestures.NativeThumbsUp -= SendThumbReaction;
         pair?.Dispose();
         toolsAction?.Dispose();

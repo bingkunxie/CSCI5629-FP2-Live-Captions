@@ -17,7 +17,7 @@ public sealed partial class QuestLiveCaptions
     private string workflowNotice="",historyMeetingId;
     private string WorkflowPath=>Path.Combine(ConfigurationDirectory,pairRequired?"paired-meeting-workflow.json":"meeting-workflow.json");
     private string W(string english,string chinese)=>PairChinese?chinese:english;
-    private bool MeetingBusy=>guideOpen || (meetingUI!=null && meetingUI.EditorVisible) || recording!=null || pendingRecord!=null || pendingPairAction!=null ||
+    private bool MeetingBusy=>guideOpen || ReadinessOpen || correctionChoicesOpen || (meetingUI!=null && meetingUI.EditorVisible) || recording!=null || pendingRecord!=null || pendingPairAction!=null ||
         (session!=null && (session.HasRecoverableDraft || session.State==CaptionState.Listening || session.State==CaptionState.Transcribing || session.State==CaptionState.Translating));
     private string MeetingName=>string.IsNullOrWhiteSpace(workflow?.title)?W("Meeting ","会议 ")+(workflow?.id??"").Substring(0,Math.Min(6,(workflow?.id??"").Length)):workflow.title;
     private List<ConversationEntry> VisibleHistory()=>notebook==null?new List<ConversationEntry>():notebook.Entries.Where(e=>historyMeetingId==null || e.MeetingId==historyMeetingId).ToList();
@@ -40,7 +40,7 @@ public sealed partial class QuestLiveCaptions
         }
         recordMeetingId=workflow.id;
         meetingUI.EnableWorkflow();meetingUI.WorkflowRequested+=ShowWorkflowHome;meetingUI.SurfaceChanged+=ApplyMeetingSurface;
-        meetingUI.EditorClosed+=()=>{if(workflowReturnAfterEditor || workflow.phase!="live"){workflowReturnAfterEditor=false;if(toolsOpen)DrawMeetingPreferences();else ShowWorkflowHome();}};
+        meetingUI.EditorClosed+=()=>{if(sourceEditId.Length>0 && session!=null && session.CanRevise && workflow.phase=="live"){correctionChoicesOpen=true;DrawCorrectionChoices();return;}if(workflowReturnAfterEditor || workflow.phase!="live"){workflowReturnAfterEditor=false;if(toolsOpen)DrawMeetingPreferences();else ShowWorkflowHome();}};
         DrawWorkflowView();
     }
     private void ApplyMeetingSurface()
@@ -76,6 +76,8 @@ public sealed partial class QuestLiveCaptions
         workflow=next;recordMeetingId=next.id;if(fromRelay)workflowOnline=true;
         if(changed)
         {
+            if(ReadinessOpen){DisposeReadinessTrial();experiencePage="";}
+            if(next.phase=="preparing")readinessPassed=false;
             endMeetingArmed=false;toolsOpen=historyOpen=false;
             latestCaption="";latestRemoteRecord=null;
             if(session!=null && !MeetingBusy)session.Cancel();
@@ -155,6 +157,8 @@ public sealed partial class QuestLiveCaptions
     {
         if(workflow==null)return;
         if(guideOpen){CloseGuide();return;}
+        if(ReadinessOpen){CloseReadiness();return;}
+        if(correctionChoicesOpen){CloseCorrectionChoices();return;}
         experiencePage="";
         if(MeetingBusy && !HasStrandedRecord){statusText.text=L("Confirm or discard the current turn before opening tools.");return;}
         toolsOpen=historyOpen=false;endMeetingArmed=false;DrawWorkflowView();
@@ -162,6 +166,22 @@ public sealed partial class QuestLiveCaptions
     private bool HandleWorkflowInput(string command)
     {
         if(workflow==null)return false;
+        if(historyOpen && meetingUI.WorkflowVisible)
+        {
+            if(command=="close")ShowWorkflowHome();
+            else if(command=="apply")ExportVisibleRecords();
+            else MoveHistory(command=="next"?1:-1);
+            return true;
+        }
+        if(ReadinessOpen && command=="close"){CloseReadiness();return true;}
+        if(ReadinessOpen && readinessSession?.State==CaptionState.Reviewing)
+        {
+            if(command=="apply")ConfirmReadiness();
+            else if(command=="next"){meetingUI.NextContentPage();DrawReadiness();}
+            else if(command=="previous")PrepareSpeechTrial();
+            return true;
+        }
+        if(correctionChoicesOpen && command=="close"){CloseCorrectionChoices();return true;}
         if(meetingUI.EditorVisible)
         {
             if(command=="close"){meetingUI.CloseEditor();return true;}
@@ -192,6 +212,8 @@ public sealed partial class QuestLiveCaptions
     {
         if(workflow==null || meetingUI==null)return;
         if(guideOpen){DrawGuide();return;}
+        if(ReadinessOpen){DrawReadiness();return;}
+        if(correctionChoicesOpen){DrawCorrectionChoices();return;}
         if(experiencePage=="comfort"){DrawComfort();return;}
         if(experiencePage=="companion"){DrawCompanionHelp();return;}
         if(toolsOpen){DrawMeetingPreferences();return;}
@@ -219,9 +241,9 @@ public sealed partial class QuestLiveCaptions
         }
         else if(phase=="preparing")
         {
-            details+=(session==null?W("Speech access: not configured","语音服务：尚未配置"):W("Speech configured · connection checked on use","语音已配置 · 使用时检查连接"))+"\n"+
+            details+=(session==null?W("Speech access: not configured","语音服务：尚未配置"):(readinessPassed?W("Speech check passed this session","本次语音检查通过"):W("Speech configured · real phrase not checked","语音已配置 · 尚未试译")))+"\n"+
                 (notebookEnabled&&notebook!=null?W("Meeting records: ON","会议记录：开启"):W("Meeting records: OFF / unavailable","会议记录：关闭或不可用"))+"  ·  "+W("Agenda points: ","会议要点：")+total+"\n";
-            Add("Start meeting","开始会议",()=>RequestWorkflow("start"));
+            Add(readinessPassed?"Start meeting":"Check and start",readinessPassed?"开始会议":"检查并开始",()=>{if(readinessPassed)RequestWorkflow("start");else OpenReadiness();});
             Add("Meeting settings","会议设置",OpenWorkflowSettings);Add("Previous records","历史记录",()=>OpenWorkflowHistory(true));
         }
         else if(phase=="live")
@@ -245,7 +267,7 @@ public sealed partial class QuestLiveCaptions
         string notice=workflowNotice;
         if(notice.Length==0 && phase=="review")notice=ReportTransferNotice();
         if(notice.Length==0 && pairRequired&&!workflowOnline)notice=W("Connect both headsets to the updated relay to continue.","请将双方头显连接到新版中继后继续。");
-        if(notice.Length==0 && phase=="preparing")notice=session==null?W("Speech setup needed. Connect USB and use the device setup tool.","语音服务尚未配置。请连接 USB，用电脑配置工具完成设置。"):W("Name and agenda are optional. Start when you are ready.","名称和纲要均为可选，准备好后开始会议。");
+        if(notice.Length==0 && phase=="preparing")notice=session==null?W("Speech setup needed. Connect USB and use the device setup tool.","语音服务尚未配置。请连接 USB，用电脑配置工具完成设置。"):W("Name and agenda are optional. Check a short phrase before starting.","名称和纲要均可选。开始前，先用短句检查语音。");
         meetingUI.DrawWorkflow(endMeetingArmed?W("Finish this meeting?","结束本场会议？"):phase=="preparing"?W("Prepare your meeting","准备一场会议"):phase=="live"?W("Meeting workspace","会议工作台"):W("Meeting complete","会议已结束"),
             journey,details,labels.ToArray(),actions.ToArray(),PageNavigation,"home",null,notice);
     }
@@ -326,10 +348,25 @@ public sealed partial class QuestLiveCaptions
             subtitle+="   ·   "+(historyIndex+1)+" / "+records.Count+"   ·   "+W("Speaker ","发言者 ")+e.Speaker+"   "+time;
             body=ReadingText(e.Source,e.Translation);
         }
-        string[] labels={(historyMeetingId==null?W("Export records","导出记录"):W("Save to computer","保存到电脑")),W("Previous turn","上一条发言"),W("Next turn","下一条发言"),W("Read next page","阅读下一页"),W("Back to meeting","返回会议首页")};
-        Action[] actions={ExportVisibleRecords,()=>{if(historyIndex>0)historyIndex--;DrawMeetingHistory();},()=>{if(historyIndex<records.Count-1)historyIndex++;DrawMeetingHistory();},()=>{meetingUI.NextContentPage();DrawMeetingHistory();},ShowWorkflowHome};
-        meetingUI.DrawWorkflow(W("Meeting records","会议记录"),subtitle,body,labels,actions,PageNavigation,"reading","history-"+historyMeetingId+"-"+historyIndex);
+        string[] labels={W("A · Next","A · 向后阅读"),W("X · Previous","X · 向前阅读"),historyMeetingId==null?W("B · Export records","B · 导出记录"):W("B · Save to computer","B · 保存到电脑"),W("Y · Back","Y · 返回")};
+        Action[] actions={()=>MoveHistory(1),()=>MoveHistory(-1),ExportVisibleRecords,ShowWorkflowHome};
+        meetingUI.DrawWorkflow(W("Meeting records","会议记录"),subtitle,body,labels,actions,W("A next · X previous · B save · Y back","A 向后阅读 · X 向前阅读 · B 保存 · Y 返回"),"reading","history-"+historyMeetingId+"-"+historyIndex);
         captionText.richText=false;captionText.text=records.Count>0?records[historyIndex].Source+"\n\n"+records[historyIndex].Translation:body; // Plain accessible source; hidden by the reading page.
+    }
+    private void MoveHistory(int step)
+    {
+        var records=VisibleHistory();if(records.Count==0)return;
+        int current=meetingUI.ContentPage;
+        if(step>0 && current<meetingUI.ContentPages)meetingUI.SetContentPage(current+1);
+        else if(step<0 && current>1)meetingUI.SetContentPage(current-1);
+        else
+        {
+            int next=Math.Max(0,Math.Min(records.Count-1,historyIndex+step));
+            if(next==historyIndex)return;
+            historyIndex=next;DrawMeetingHistory();
+            if(step<0)meetingUI.SetContentPage(meetingUI.ContentPages);
+        }
+        DrawMeetingHistory();
     }
     private void ExportVisibleRecords()
     {

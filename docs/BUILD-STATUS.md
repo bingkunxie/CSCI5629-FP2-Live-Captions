@@ -1,3 +1,20 @@
+# v0.9.0 simpler first use — December 10, 2026
+
+Preparation now guides microphone permission and real short-phrase recognition/translation in an isolated session. A/X read saved records continuously across pages/turns. X opens a single correction choice with rerecord, system input, computer input and optional VR keys. Existing review, storage and report handoff remain intact.
+
+- **132/132 Unity tests passed**, zero failures. New coverage includes preflight never publishing notes, cancellation/late results, failed trial rejection, new-check invalidation, explicit computer correction/retranslation, source-language notice refresh and reversible record page boundaries.
+- **59/59 Python tests passed**; companion/relay implementation unchanged.
+- **59 screenshots**: 55 actual Unity Editor views plus 4 unchanged browser captures. Synthetic data only. New trial/check/failure, correction inputs, English and large-type states inspected; no unexpected non-paginated overflow.
+- Android **0.9.0 / code 12**, APK **116596396 bytes**, SHA256 `376bf6acbfd0ca01e7a6ba3106a9d1e36a97f215821d89fd44affd93cab2edbd`. Credential/private-data archive scan and APK shader check passed.
+- `adb install -r` succeeded; checked private-file hashes preserved, package version verified and cold launch reached **[FP2] Ready**.
+- Independent source review identified pointer-trigger precedence, retry access and language-refresh issues; all fixed and rechecked without remaining important/critical findings. Post-test changes were presentation-only label/alignment polish, included in final render/build.
+
+[Guide](UI-Guide.zh-CN.md) · [First-use journey](First-Use-Walkthrough.zh-CN.md) · [59 screenshots](Screenshots.md) · [Machine-readable evidence](first-use-validation-2026-12-10.json).
+
+No new human/controller/comfort or two-headset acceptance test, and no new live campus speech trial. Real preflight implementation is present; synthetic screenshots are not evidence of a successful live service call. Quest keyboard availability and language depend on OS settings. Trial pass is session-local and invalidates on language change, pause/audio-route change or new meeting; it does not guarantee future network availability.
+
+---
+
 # v0.8.1 question icon — December 10, 2026
 
 Question artwork now uses a curved constant-width stroke and separate dot inside the existing blue circle. This fixes the concave polygon's incorrect triangle-fan fill. [Actual UI screenshots](Question-Icon-Fix.md).

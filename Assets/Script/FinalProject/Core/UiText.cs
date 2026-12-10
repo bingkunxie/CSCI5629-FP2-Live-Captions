@@ -6,6 +6,9 @@ namespace FP2.Captions
     {
         private static readonly Dictionary<string,string> Chinese = new Dictionary<string,string>
         {
+            { "Open the computer companion → Edit text. Load, edit and send; confirm here to translate again.", "电脑打开会议助手 → 编辑文字。载入、修改并发送后，仍需在此确认重新翻译。" },
+            { "Use the Quest system keyboard. Its input language follows Quest settings.", "使用 Quest 系统键盘，输入语言由 Quest 系统设置决定。" },
+            { "System input is unavailable here. Y returns; choose Say it again, Computer input or VR keyboard.", "系统输入暂不可用。\n按 Y 返回，选择重说、电脑输入或头显键盘。" },
             { "Ready", "就绪" },
             { "Ready to configure", "正在准备" },
             { "Course gateway key not configured.", "尚未配置课程网关密钥。" },

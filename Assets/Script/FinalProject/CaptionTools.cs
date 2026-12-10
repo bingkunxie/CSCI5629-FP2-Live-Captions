@@ -54,6 +54,8 @@ public sealed partial class QuestLiveCaptions
     {
         if(workflow!=null)
         {
+            if(ReadinessOpen){CloseReadiness();return;}
+            if(correctionChoicesOpen){CloseCorrectionChoices();return;}
             if(meetingUI.EditorVisible){meetingUI.CloseEditor();ShowWorkflowHome();return;}
             if(meetingUI.WorkflowVisible && !toolsOpen && !historyOpen && workflow.phase=="live")ReturnToCaptions();else ShowWorkflowHome();return;
         }

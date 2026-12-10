@@ -31,6 +31,7 @@ public sealed partial class MeetingOverlay : MonoBehaviour
     private double toastUntil;
     private RectTransform agendaBoard;
     private TouchScreenKeyboard keyboard;
+    private string correctionInputMode="keys",correctionInputNotice="";
     private Action<string> correctionSaved;
     public bool CorrectionOpen => correctionSaved!=null && editor!=null && editor.gameObject.activeSelf;
     public Func<bool> CanOpenAuxiliary;
@@ -42,7 +43,7 @@ public sealed partial class MeetingOverlay : MonoBehaviour
     public void OpenTextEditor(string value,string heading,Action<string> save,int limit,string saveLabel)
     {
         CloseEditor();HideWorkflow();palette.gameObject.SetActive(false);
-        correctionHeading=heading;correctionLimit=limit;correctionSaveLabel=saveLabel;
+        correctionInputMode="keys";correctionInputNotice="";correctionHeading=heading;correctionLimit=limit;correctionSaveLabel=saveLabel;
         correctionSaved=save;draft.Clear();draft.Add(value);draftIndex=0;
         SetEditorMode();editor.gameObject.SetActive(true);editor.SetAsLastSibling();DrawDraft();SurfaceChanged?.Invoke();
     }
@@ -58,8 +59,19 @@ public sealed partial class MeetingOverlay : MonoBehaviour
         {
             if(c.rect.name=="Previous item" || c.rect.name=="Next item" || c.rect.name=="Add item" || c.rect.name=="Delete item")
                 c.rect.gameObject.SetActive(correctionSaved==null);
+            if(c.rect.parent==editor && (c.rect.name.StartsWith("Key ") || c.rect.name=="Shift" || c.rect.name=="Space" || c.rect.name=="Backspace"))
+                c.rect.gameObject.SetActive(correctionSaved==null || correctionInputMode=="keys");
+            if(c.rect.name=="System keyboard")c.rect.gameObject.SetActive(correctionSaved==null || correctionInputMode!="computer");
             if(c.rect.name=="Save agenda") { c.labelKey=correctionSaved==null?"Save":correctionSaveLabel;c.label.text=L(c.labelKey); }
         }
+    }
+    public void ConfigureCorrectionInput(string mode)
+    {
+        if(!CorrectionOpen)return;
+        correctionInputMode=mode;correctionInputNotice=mode=="computer"?"Open the computer companion → Edit text. Load, edit and send; confirm here to translate again.":mode=="system"?"Use the Quest system keyboard. Its input language follows Quest settings.":"";
+        SetEditorMode();
+        if(mode=="system")OpenSystemKeyboard();
+        DrawDraft();
     }
     public void SaveEditor()
     {
@@ -252,9 +264,14 @@ public sealed partial class MeetingOverlay : MonoBehaviour
         {
             // Keep the editable tail legible; system keyboard can edit anywhere in the full text.
             string value=draft.Count>0?draft[0]:"";
-            draftText.text=L(correctionHeading)+"\n"+(value.Length>180?"…"+value.Substring(value.Length-180):value)+"|";
+            bool compact=correctionInputMode!="keys";
+            draftText.rectTransform.sizeDelta=new Vector2(910,compact?380:120);
+            draftText.alignment=compact?TextAlignmentOptions.TopLeft:TextAlignmentOptions.Center;
+            draftText.overflowMode=TextOverflowModes.Ellipsis;
+            draftText.text=L(correctionHeading)+"\n"+(value.Length>180?"…"+value.Substring(value.Length-180):value)+"|"+(compact?"\n\n"+L(correctionInputNotice):"");
             return;
         }
+        draftText.rectTransform.sizeDelta=new Vector2(910,120);draftText.alignment=TextAlignmentOptions.Center;
         draftText.text=(chinese?"编辑要点 ":"Edit item ")+(draft.Count==0?0:draftIndex+1)+"/"+draft.Count+
             L("   (max 6 items / 60 characters)\n")+(draft.Count==0?"":draft[draftIndex])+"|";
     }
@@ -278,7 +295,11 @@ public sealed partial class MeetingOverlay : MonoBehaviour
         if(draft.Count==0){draft.Add("");draftIndex=0;}
         if(TouchScreenKeyboard.isSupported)
             keyboard=TouchScreenKeyboard.Open(draft[draftIndex],TouchScreenKeyboardType.Default,false,false,false,false,L(correctionSaved!=null?correctionHeading:"Agenda item"),TextLimit);
-        else SetStatus(chinese?"可用屏幕按键或电脑离线页面输入。":"Use the VR keys or the offline laptop editor.");
+        else
+        {
+            correctionInputNotice="System input is unavailable here. Y returns; choose Say it again, Computer input or VR keyboard.";
+            DrawDraft();SetStatus(chinese?"系统输入不可用，请返回选择其他方式。":"System input unavailable; go back to choose another option.");
+        }
     }
     private bool GetRay(out Ray ray)
     {
@@ -310,10 +331,15 @@ public sealed partial class MeetingOverlay : MonoBehaviour
         foreach(var c in choices)c.image.color=(c==hover || WorkflowFocused(c))?new Color(.27f,.53f,.49f,1f):WorkflowPrimary(c)?new Color(.12f,.38f,.34f,1f):new Color(.10f,.19f,.22f,1f);
         if(cursor!=null){cursor.gameObject.SetActive(hover!=null);cursor.transform.SetAsLastSibling();}
     }
-    public bool TryConsumeTrigger()
+    public bool TryClickPointedChoice()
     {
         UpdatePointer();
-        if(hover!=null){hover.click();return true;}
+        if(hover==null)return false;
+        hover.click();return true;
+    }
+    public bool TryConsumeTrigger()
+    {
+        if(TryClickPointedChoice())return true;
         return ModalOpen; // Never record while operating the palette or editor.
     }
 
