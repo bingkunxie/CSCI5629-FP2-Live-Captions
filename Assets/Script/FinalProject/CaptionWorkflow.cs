@@ -11,12 +11,15 @@ public sealed partial class QuestLiveCaptions
     private MeetingContext workflow;
     private bool workflowOnline,workflowStorageFailed,endMeetingArmed,workflowReturnAfterEditor;
     private float nextWorkflowRefresh;
+    private int settingsPage;
+    private bool changePreference;
+    private string PageNavigation=>W("A next  ·  X previous  ·  B select  ·  Y back","A 下一项  ·  X 上一项  ·  B 选择  ·  Y 返回");
     private string workflowNotice="",historyMeetingId;
     private string WorkflowPath=>Path.Combine(ConfigurationDirectory,pairRequired?"paired-meeting-workflow.json":"meeting-workflow.json");
     private string W(string english,string chinese)=>PairChinese?chinese:english;
     private bool MeetingBusy=>(meetingUI!=null && meetingUI.EditorVisible) || recording!=null || pendingRecord!=null || pendingPairAction!=null ||
         (session!=null && (session.HasRecoverableDraft || session.State==CaptionState.Listening || session.State==CaptionState.Transcribing || session.State==CaptionState.Translating));
-    private string MeetingName=>string.IsNullOrWhiteSpace(workflow?.title)?W("Untitled meeting","未命名会议"):workflow.title;
+    private string MeetingName=>string.IsNullOrWhiteSpace(workflow?.title)?W("Meeting ","会议 ")+(workflow?.id??"").Substring(0,Math.Min(6,(workflow?.id??"").Length)):workflow.title;
     private List<ConversationEntry> VisibleHistory()=>notebook==null?new List<ConversationEntry>():notebook.Entries.Where(e=>historyMeetingId==null || e.MeetingId==historyMeetingId).ToList();
     private int MeetingTurnCount=>notebook?.Entries.Count(e=>e.MeetingId==workflow?.id)??0;
     private void InitializeWorkflow()
@@ -37,7 +40,7 @@ public sealed partial class QuestLiveCaptions
         }
         recordMeetingId=workflow.id;
         meetingUI.EnableWorkflow();meetingUI.WorkflowRequested+=ShowWorkflowHome;meetingUI.SurfaceChanged+=ApplyMeetingSurface;
-        meetingUI.EditorClosed+=()=>{if(workflowReturnAfterEditor || workflow.phase!="live"){workflowReturnAfterEditor=false;ShowWorkflowHome();}};
+        meetingUI.EditorClosed+=()=>{if(workflowReturnAfterEditor || workflow.phase!="live"){workflowReturnAfterEditor=false;if(toolsOpen)DrawMeetingPreferences();else ShowWorkflowHome();}};
         DrawWorkflowView();
     }
     private void ApplyMeetingSurface()
@@ -91,7 +94,7 @@ public sealed partial class QuestLiveCaptions
         if(action=="start" && session==null)
         {
             ConfigureGateway();
-            if(session==null){workflowNotice=W("Configure speech access before starting.","请先配置语音服务，再开始会议。");DrawWorkflowView();return;}
+            if(session==null){workflowNotice=W("Speech setup needed. Connect USB and use the device setup tool.","语音服务尚未配置。请连接 USB，用电脑配置工具完成设置。");DrawWorkflowView();return;}
         }
         if(pairRequired)
         {
@@ -143,7 +146,7 @@ public sealed partial class QuestLiveCaptions
         else meetingUI.ShowAgendaPanel();
     }
     private void OpenWorkflowSettings()
-    {meetingUI.HideWorkflow();toolsOpen=true;historyOpen=false;clearArmed=false;toolsIndex=0;DrawTools();}
+    {workflowNotice="";meetingUI.HideWorkflow();toolsOpen=true;historyOpen=false;clearArmed=false;toolsIndex=0;settingsPage=0;DrawTools();}
     private void OpenWorkflowHistory(bool all)
     {historyMeetingId=all?null:workflow.id;meetingUI.HideWorkflow();toolsOpen=false;historyOpen=true;historyIndex=Math.Max(0,VisibleHistory().Count-1);DrawHistory();}
     private void ReturnToCaptions()
@@ -164,7 +167,7 @@ public sealed partial class QuestLiveCaptions
         }
         if(meetingUI.WorkflowVisible)
         {
-            if(command=="close") {if(workflow.phase=="live")ReturnToCaptions();return true;}
+            if(command=="close") {if(toolsOpen || historyOpen || endMeetingArmed)ShowWorkflowHome();else if(workflow.phase=="live")ReturnToCaptions();return true;}
             return meetingUI.NavigateWorkflow(command);
         }
         return false;
@@ -186,13 +189,15 @@ public sealed partial class QuestLiveCaptions
     private void DrawWorkflowView()
     {
         if(workflow==null || meetingUI==null)return;
+        if(toolsOpen){DrawMeetingPreferences();return;}
+        if(historyOpen){DrawMeetingHistory();return;}
         UpdateWorkflowBadge();
         string phase=workflow.phase;
         string journey=phase=="preparing"?W("[1 Prepare]    2 Converse    3 Review","【1 会前准备】    2 会中交流    3 会后回顾"):
             phase=="live"?W("1 Prepare    [2 Converse]    3 Review","1 会前准备    【2 会中交流】    3 会后回顾"):W("1 Prepare    2 Converse    [3 Review]","1 会前准备    2 会中交流    【3 会后回顾】");
         int done=meetingAgenda?.items.Count(x=>x.done)??0,total=meetingAgenda?.items.Length??0;
         string connection=pairRequired?(pairOnline&&pairReady?W("Two participants connected","双方已连接"):W("Waiting for partner / relay","等待对方或会议中继")):W("Single headset","单头显模式");
-        string details=MeetingName+"\n"+connection+"  ·  "+(PairChinese?"普通话 → 英语":"English → Mandarin")+"\n";
+        string details=connection+"  ·  "+(PairChinese?"普通话 → 英语":"English → Mandarin")+"\n";
         var labels=new List<string>();var actions=new List<Action>();
         void Add(string en,string zh,Action action){labels.Add(W(en,zh));actions.Add(action);}
         if(HasStrandedRecord)
@@ -205,54 +210,73 @@ public sealed partial class QuestLiveCaptions
         {
             details+=W("End this meeting for both participants?","结束本场会议并让双方进入回顾？")+"\n"+
                 W("Confirmed notes stay saved. Unfinished work must be resolved first.","已确认记录会保留。请先处理未完成内容。")+"\n";
-            Add("End and review","结束并回顾",()=>RequestWorkflow("end"));Add("Keep meeting open","继续会议",()=>{endMeetingArmed=false;DrawWorkflowView();});
+            Add("Keep meeting open","继续会议",()=>{endMeetingArmed=false;DrawWorkflowView();});Add("End and review","结束并回顾",()=>RequestWorkflow("end"));
         }
         else if(phase=="preparing")
         {
-            details+=(session==null?W("Speech access: not configured","语音服务：尚未配置"):W("Speech access configured; network checked when used","语音服务已配置；实际连接将在使用时检查"))+"\n"+
+            details+=(session==null?W("Speech access: not configured","语音服务：尚未配置"):W("Speech configured · connection checked on use","语音已配置 · 使用时检查连接"))+"\n"+
                 (notebookEnabled&&notebook!=null?W("Meeting records: ON","会议记录：开启"):W("Meeting records: OFF / unavailable","会议记录：关闭或不可用"))+"  ·  "+W("Agenda points: ","会议要点：")+total+"\n";
-            Add("Start meeting","开始会议",()=>RequestWorkflow("start"));Add("Meeting title","会议名称",OpenMeetingTitle);
-            Add("Prepare agenda","准备会议纲要",OpenWorkflowAgenda);Add("Switch source language","切换原文语言",()=>{meetingUI.HideWorkflow();ToggleDirection();DrawWorkflowView();});
-            Add("Preferences","偏好设置",OpenWorkflowSettings);Add("Previous records","以往会议记录",()=>OpenWorkflowHistory(true));
+            Add("Start meeting","开始会议",()=>RequestWorkflow("start"));
+            Add("Meeting settings","会议设置",OpenWorkflowSettings);Add("Previous records","历史记录",()=>OpenWorkflowHistory(true));
         }
         else if(phase=="live")
         {
             details+=W("Saved turns: ","本场已保存：")+MeetingTurnCount+W("  ·  Agenda: ","  ·  纲要进度：")+done+"/"+total+"\n"+
-                W("Return to captions to record, review and confirm.","返回字幕即可录音、审核和确认内容。")+"\n";
+                W("One speaker at a time. Check each translation before saving.","每次一人发言，核对译文后保存。")+"\n";
             Add("Return to captions","返回字幕",ReturnToCaptions);Add("This meeting's records","本场会议记录",()=>OpenWorkflowHistory(false));
-            Add("Agenda progress","会议纲要",OpenWorkflowAgenda);Add("Preferences","偏好设置",OpenWorkflowSettings);
-            Add("Reactions","互动表情",()=>meetingUI.TogglePalette());Add("Finish meeting","结束会议",()=>{endMeetingArmed=true;DrawWorkflowView();});
+            Add("Meeting settings","会议设置",OpenWorkflowSettings);Add("Agenda progress","会议纲要",OpenWorkflowAgenda);
+            Add("Finish meeting…","结束会议…",()=>{endMeetingArmed=true;DrawWorkflowView();});
         }
         else
         {
             int a=notebook?.Entries.Count(e=>e.MeetingId==workflow.id && e.Speaker=="A")??0;
             int b=notebook?.Entries.Count(e=>e.MeetingId==workflow.id && e.Speaker=="B")??0;
             details+=W("Saved turns: ","本场已保存：")+MeetingTurnCount+"  (A: "+a+" / B: "+b+")\n"+
-                W("Agenda completed: ","纲要已完成：")+done+"/"+total+"\n"+
-                W("Review or export this meeting before preparing the next.","可查看或导出本场内容，再准备下一场会议。")+"\n";
-            Add("Review conversation","回顾本场对话",()=>OpenWorkflowHistory(false));Add("Export meeting report","导出本场会议报告",ExportCurrentMeeting);
+                W("Agenda completed: ","纲要已完成：")+done+"/"+total+"\n";
+            Add("Review and export","查看与导出记录",()=>OpenWorkflowHistory(false));
             Add("Prepare next meeting","准备下一场会议",()=>RequestWorkflow("new"));Add("Agenda overview","查看会议纲要",OpenWorkflowAgenda);
             Add("All saved records","全部历史记录",()=>OpenWorkflowHistory(true));
         }
-        if(workflowNotice.Length>0)details+=workflowNotice;
-        else if(pairRequired&&!workflowOnline)details+=W("Waiting for workflow synchronization; use the updated relay.","等待会议流程同步；请使用新版中继。");
-        meetingUI.DrawWorkflow(phase=="preparing"?W("Prepare your meeting","准备一场会议"):phase=="live"?W("Meeting workspace","会议工作台"):W("Meeting complete","会议已结束"),
-            journey,details,labels.ToArray(),actions.ToArray(),W("A: next   X: previous   B: choose   ·   or point and press RIGHT trigger","A：下一项   X：上一项   B：选择   ·   也可指向按钮按右扳机"));
+        string notice=workflowNotice;
+        if(notice.Length==0 && phase=="review")notice=W("Saved records remain available when you start another meeting.","开始下一场后，已保存记录仍可查看。");
+        if(notice.Length==0 && pairRequired&&!workflowOnline)notice=W("Connect both headsets to the updated relay to continue.","请将双方头显连接到新版中继后继续。");
+        if(notice.Length==0 && phase=="preparing")notice=session==null?W("Speech setup needed. Connect USB and use the device setup tool.","语音服务尚未配置。请连接 USB，用电脑配置工具完成设置。"):W("Name and agenda are optional. Start when you are ready.","名称和纲要均为可选，准备好后开始会议。");
+        meetingUI.DrawWorkflow(endMeetingArmed?W("Finish this meeting?","结束本场会议？"):phase=="preparing"?W("Prepare your meeting","准备一场会议"):phase=="live"?W("Meeting workspace","会议工作台"):W("Meeting complete","会议已结束"),
+            journey,details,labels.ToArray(),actions.ToArray(),PageNavigation,"home",null,notice);
     }
     private void DrawMeetingPreferences()
     {
-        string[] rows={W("Translated voice: ","译文朗读：")+(VoiceEnabled?L("ON"):L("OFF")),
-            L("Voice accent  ")+L(VoicePresets.Name(TargetLanguageCode,CurrentVoicePreset)),
-            L("Noise reduction  ")+(noiseReduction?L("ON"):L("OFF")),
-            L("Review every turn  ")+(pairRequired?W("Required for paired meetings","双人会议必须确认"):(reviewEveryTurn?L("ON"):L("OFF"))),
-            L("Save confirmed turns  ")+(notebookEnabled?L("ON"):L("OFF")),
-            L("Active speaker  ")+speaker, W("Back to meeting","返回会议首页")};
-        int first=toolsIndex/3*3;
-        var text=new StringBuilder(W("PREFERENCES\n","偏好设置\n"));
-        for(int i=first;i<Math.Min(first+3,rows.Length);i++)text.Append(i==toolsIndex?"> ":"  ").Append(rows[i]).Append('\n');
-        captionText.text=text.ToString();captionText.pageToDisplay=1;
-        statusText.text=W("Preferences ","设置 ")+(toolsIndex+1)+"/7";
-        hintText.text=W("A: next | X: previous | B: choose | RIGHT grip / Y: meeting home","A：下一项 | X：上一项 | B：选择 | 右握把／Y：会议首页");
+        var labels=new List<string>();var actions=new List<Action>();
+        void Add(string label,Action action){labels.Add(label);actions.Add(action);}
+        string On(bool value)=>value?W("On","开启"):W("Off","关闭");
+        if(settingsPage==0)
+        {
+            if(workflow.phase=="preparing")Add(W("Meeting title   ·   ","会议名称   ·   ")+MeetingName,OpenMeetingTitle);
+            else Add(W("Meeting title   ·   fixed for this meeting","会议名称   ·   本场已确定"),()=>{workflowNotice=W("Rename when preparing the next meeting.","可在准备下一场时修改名称。");});
+            Add(W("My language   ·   ","我说的语言   ·   ")+(PairChinese?"普通话":"English"),()=>{changePreference=true;ToggleDirection();changePreference=false;});
+            Add(W("Agenda   ·   optional","会议纲要   ·   可选"),OpenWorkflowAgenda);
+            Add(W("Save meeting records   ·   ","保存会议记录   ·   ")+On(notebookEnabled),()=>{if(notebook!=null)notebookEnabled=!notebookEnabled;});
+        }
+        else if(settingsPage==1)
+        {
+            Add(W("Read translations aloud   ·   ","朗读译文   ·   ")+On(VoiceEnabled),()=>{if(voice==null)ConfigureGateway();voice?.SetEnabled(!VoiceEnabled);});
+            Add(W("Voice   ·   ","朗读声音   ·   ")+L(VoicePresets.Name(TargetLanguageCode,CurrentVoicePreset)),()=>{toolsIndex=1;ActivateMeetingPreference();});
+            Add(W("Noise reduction   ·   ","降低噪声   ·   ")+On(noiseReduction),()=>noiseReduction=!noiseReduction);
+            Add(W("Review before saving   ·   ","保存前核对   ·   ")+(pairRequired?W("Required for pairing","双人模式必须开启"):On(reviewEveryTurn)),()=>{if(!pairRequired)reviewEveryTurn=!reviewEveryTurn;});
+        }
+        else
+        {
+            Add(W("Panel height   ·   ","面板高度   ·   ")+(upper?W("Higher","较高"):W("Lower","较低")),()=>{upper=!upper;panel.localPosition=new Vector3(0,upper?-.25f:-.50f,1.5f);});
+            Add(W("Speaker label   ·   ","发言者标记   ·   ")+speaker+(pairRequired?W(" (fixed)","（固定）"):""),()=>{if(!pairRequired)speaker=speaker=="A"?"B":"A";});
+            Add(W("Camera gestures","摄像头手势"),()=>gestures?.ToggleCameraMode());
+            Add(W("Meeting reactions","会议表情"),()=>{if(workflow.phase=="live")meetingUI.TogglePalette();else workflowNotice=W("Reactions are available during a meeting.","开始会议后可使用表情。");});
+        }
+        Add(W("More settings   →","下一组设置   →"),()=>{settingsPage=(settingsPage+1)%3;DrawMeetingPreferences();});
+        Add(W("Back to meeting","返回会议首页"),ShowWorkflowHome);
+        string section=settingsPage==0?W("Meeting","会议"):settingsPage==1?W("Speech and saving","声音与保存"):W("Display and interaction","显示与互动");
+        meetingUI.DrawWorkflow(W("Meeting settings","会议设置"),section+"   "+(settingsPage+1)+" / 3",
+            string.IsNullOrEmpty(workflowNotice)?W("Select a row to change it. Titles and agenda are optional.","选择一项即可调整；名称和纲要均为可选。"):workflowNotice,
+            labels.ToArray(),actions.ToArray(),PageNavigation,"list","settings-"+settingsPage);
     }
     private void ActivateMeetingPreference()
     {
@@ -267,6 +291,29 @@ public sealed partial class QuestLiveCaptions
             case 6: ShowWorkflowHome();break;
         }
     }
+    private void DrawMeetingHistory()
+    {
+        var records=VisibleHistory();historyIndex=Math.Max(0,Math.Min(historyIndex,records.Count-1));
+        string body=W("No saved turns yet. Confirm a translation to save it.","暂无已保存记录。核对并确认译文后会显示在这里。");
+        string subtitle=W("This meeting","本场会议");if(historyMeetingId==null)subtitle=W("All saved records","全部历史记录");
+        if(records.Count>0)
+        {
+            var e=records[historyIndex];string time=e.UtcTime??"";
+            if(DateTimeOffset.TryParse(time,out var parsed))time=parsed.ToLocalTime().ToString("MM-dd HH:mm");
+            subtitle+="   ·   "+(historyIndex+1)+" / "+records.Count+"   ·   "+W("Speaker ","发言者 ")+e.Speaker+"   "+time;
+            body=W("Original\n","原文\n")+e.Source+W("\n\nTranslation\n","\n\n译文\n")+e.Translation;
+        }
+        string[] labels={W("Export records","导出记录"),W("Previous turn","上一条发言"),W("Next turn","下一条发言"),W("Read next page","阅读下一页"),W("Back to meeting","返回会议首页")};
+        Action[] actions={ExportVisibleRecords,()=>{if(historyIndex>0)historyIndex--;DrawMeetingHistory();},()=>{if(historyIndex<records.Count-1)historyIndex++;DrawMeetingHistory();},()=>{meetingUI.NextContentPage();DrawMeetingHistory();},ShowWorkflowHome};
+        meetingUI.DrawWorkflow(W("Meeting records","会议记录"),subtitle,body,labels,actions,PageNavigation,"home","history-"+historyMeetingId+"-"+historyIndex);
+        captionText.text=body; // Preserve the existing accessible text source; hidden by the shared page.
+    }
+    private void ExportVisibleRecords()
+    {
+        if(historyMeetingId!=null){toolsOpen=historyOpen=false;ExportCurrentMeeting();return;}
+        ExportNotebook();toolsOpen=historyOpen=false;
+        workflowNotice=L(notebookMessage)+W(". Use the computer export tool to copy the file.","。请用电脑导出工具取回文件。");DrawWorkflowView();
+    }
     private void ExportCurrentMeeting()
     {
         if(notebook==null){workflowNotice=W("Notebook unavailable; export not created.","记事本不可用，未创建导出。");DrawWorkflowView();return;}
@@ -276,7 +323,7 @@ public sealed partial class QuestLiveCaptions
             string name="Conversation-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+".md";
             File.WriteAllText(Path.Combine(dir,name),MeetingLifecycle.ExportHeader(workflow,meetingAgenda)+notebook.ToMarkdown(workflow.id),new UTF8Encoding(false));
             toolsOpen=historyOpen=false;
-            workflowNotice=W("Meeting report exported. Retrieve it with the USB export tool.","本场报告已导出，可通过 USB 导出工具取回。");
+            workflowNotice=W("Report saved on this headset. Connect USB and run the computer export tool to copy it.","报告已保存在头显。连接 USB 后，用电脑导出工具取回。");
         }
         catch(Exception){workflowNotice=W("Export failed; saved records remain intact.","导出失败，已保存记录仍保留。");}
         DrawWorkflowView();

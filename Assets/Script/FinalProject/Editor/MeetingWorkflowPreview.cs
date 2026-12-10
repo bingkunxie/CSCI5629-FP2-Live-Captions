@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using FP2.Captions;
 using TMPro;
 using UnityEditor;
@@ -10,6 +12,12 @@ using UnityEngine;
 // Actual runtime views rendered in Editor with synthetic meeting data; never a device-test claim.
 public static class MeetingWorkflowPreview
 {
+    private sealed class PreviewGateway:ICaptionGateway
+    {
+        public bool Fail;
+        public Task<string> TranscribeAsync(byte[] audio,CancellationToken token)=>Task.FromResult("我们周五完成评估。");
+        public Task<string> TranslateAsync(string source,CancellationToken token)=>Fail?Task.FromException<string>(new CaptionServiceException(CaptionFailure.Network)):Task.FromResult("We will finish the review on Friday.");
+    }
     private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
     public static void Render()
     {
@@ -37,20 +45,28 @@ public static class MeetingWorkflowPreview
                 foreach(var tr in canvas.GetComponentsInChildren<Transform>(true))
                     if(tr.name=="Meeting home" || tr.name=="Meeting workflow")hierarchy.Append(tr.name+" active="+tr.gameObject.activeInHierarchy+" position="+tr.position+" layer="+tr.gameObject.layer+"\n");
                 File.WriteAllText(Path.Combine(output,name+"-hierarchy.txt"),hierarchy.ToString());
-                Canvas.ForceUpdateCanvases();foreach(var text in canvas.GetComponentsInChildren<TMP_Text>())text.ForceMeshUpdate();Canvas.ForceUpdateCanvases();camera.Render();
+                Canvas.ForceUpdateCanvases();
+                for(int pass=0;pass<2;pass++){foreach(var text in canvas.GetComponentsInChildren<TMP_Text>())text.ForceMeshUpdate(true,true);Canvas.ForceUpdateCanvases();camera.Render();}
                 var old=RenderTexture.active;RenderTexture.active=target;var image=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
                 image.ReadPixels(new Rect(0,0,target.width,target.height),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,name+".png"),image.EncodeToPNG());
                 RenderTexture.active=old;UnityEngine.Object.DestroyImmediate(image);
             }
+            var gateway=new PreviewGateway();var session=new CaptionSession(gateway);Set("session",session);
             Call("ShowDirection");Call("DrawWorkflowView");Capture("01-prepare-zh");
             Set("direction",TranslationDirection.EnglishToMandarin);Call("ShowDirection");Call("DrawWorkflowView");Capture("02-prepare-en");
-            Set("direction",TranslationDirection.MandarinToEnglish);Call("ShowDirection");flow.phase="live";Call("ReturnToCaptions");
-            ((TMP_Text)Get("captionText")).text="我们周五完成评估。\n\nWe will finish the review on Friday.";
-            ((TMP_Text)Get("statusText")).text="译文已确认 · 已保存";Call("UpdateWorkflowBadge");Call("UpdateHint");Capture("03-live-captions");
-            var book=(ConversationNotebook)Get("notebook");book.Add(new ConversationEntry{Id="preview-a",MeetingId=flow.id,Speaker="A",Source="周五完成评估",Translation="Complete evaluation Friday",Reviewed=true});
-            book.Add(new ConversationEntry{Id="preview-b",MeetingId=flow.id,Speaker="B",Source="I will organize the feedback.",Translation="我会整理反馈。",Reviewed=true});
-            flow.phase="review";Call("DrawWorkflowView");Capture("04-review-zh");
-            Debug.Log("[FP2 Workflow] Four Editor previews rendered with synthetic data.");EditorApplication.Exit(0);
+            Set("direction",TranslationDirection.MandarinToEnglish);Call("ShowDirection");Call("OpenWorkflowSettings");Capture("03-settings-zh");
+            Set("settingsPage",1);Call("DrawMeetingPreferences");Capture("04-speech-settings-zh");
+            Set("settingsPage",2);Call("DrawMeetingPreferences");Capture("05-display-settings-zh");
+            Call("ShowWorkflowHome");Call("RequestWorkflow","start",null);
+            session.BeginCapture();session.SubmitAsync(new byte[]{1},true).GetAwaiter().GetResult();Call("RefreshView");Capture("06-review-draft-zh");
+            session.AcceptDraft();Call("RefreshView");Capture("07-live-captions-zh");
+            var book=(ConversationNotebook)Get("notebook");book.Add(new ConversationEntry{Id="preview-b",MeetingId=flow.id,Speaker="B",UtcTime="2026-12-10T15:00:00Z",Source="I will organize the feedback.",Translation="我会整理反馈。",Reviewed=true});
+            Call("OpenWorkflowHistory",false);Capture("08-records-zh");
+            Call("ShowWorkflowHome");Call("RequestWorkflow","end",null);Capture("09-meeting-complete-zh");
+            Call("ExportCurrentMeeting");Capture("10-export-status-zh");
+            Call("RequestWorkflow","new",null);Call("RequestWorkflow","start",null);gateway.Fail=true;
+            session.BeginCapture();session.SubmitAsync(new byte[]{1},true).GetAwaiter().GetResult();Call("RefreshView");Capture("11-retry-zh");
+            Debug.Log("[FP2 Workflow] Eleven Editor previews rendered with synthetic data.");EditorApplication.Exit(0);
         }
         catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}
     }

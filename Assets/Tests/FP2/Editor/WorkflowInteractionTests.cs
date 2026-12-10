@@ -80,6 +80,59 @@ public class WorkflowInteractionTests
         Assert.That(File.Exists(Path.Combine(folder,"pending-meeting-record.json")),Is.False);
         Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
     }
+    private object UI=>Get("meetingUI");
+    private string TextOf(object value)=>(string)value.GetType().GetProperty("text").GetValue(value);
+    private string UIString(string field)=>TextOf(UI.GetType().GetField(field,Flags).GetValue(UI));
+    private void Choose(int index)=>UI.GetType().GetMethod("InvokeWorkflow",Flags).Invoke(UI,new object[]{index});
+    [Test]public void PreparationHasOnlyThreeActionsAndOneFullWidthPrimary()
+    {
+        var actions=(Action[])UI.GetType().GetField("workflowActions",Flags).GetValue(UI);Assert.That(actions.Length,Is.EqualTo(3));
+        Choose(1);Assert.That(UIString("workflowHeading"),Is.EqualTo("会议设置"));Assert.That(Get("toolsOpen"),Is.True);
+        Assert.That(((Component)Get("captionText")).gameObject.activeSelf,Is.False);
+    }
+    [Test]public void SettingsUseThreeGroupsAndBackReturnsToHomeWithoutStarting()
+    {
+        Call("OpenWorkflowSettings");Choose(4);Assert.That(Get("settingsPage"),Is.EqualTo(1));Choose(4);Assert.That(Get("settingsPage"),Is.EqualTo(2));
+        Call("ToggleDirection");Assert.That(Get("toolsOpen"),Is.False);Assert.That(Flow.phase,Is.EqualTo("preparing"));Assert.That(Home,Is.True);
+    }
+    [Test]public void LanguageChangesOnlyThroughItsSettingsRowAndPreservesTitle()
+    {
+        Flow.title="Do not translate";Call("OpenWorkflowSettings");Choose(1);
+        Assert.That(Get("direction"),Is.EqualTo(TranslationDirection.EnglishToMandarin));Assert.That(Flow.title,Is.EqualTo("Do not translate"));
+        Assert.That(UIString("workflowHeading"),Is.EqualTo("Meeting settings"));
+    }
+    [Test]public void LiveYReturnsHomeInsteadOfChangingLanguageAndXDoesNotMovePanel()
+    {
+        Call("RequestWorkflow","start",null);var direction=Get("direction");var position=((RectTransform)Get("panel")).localPosition;
+        Call("ToggleHeight");Assert.That(((RectTransform)Get("panel")).localPosition,Is.EqualTo(position));
+        Call("ToggleDirection");Assert.That(Home,Is.True);Assert.That(Get("direction"),Is.EqualTo(direction));
+    }
+    [Test]public void HistoryUsesSharedPageAndDefaultBExportsOnlySelectedScope()
+    {
+        var book=(ConversationNotebook)Get("notebook");book.Add(new ConversationEntry{Id="now",MeetingId=Flow.id,Source="Visible",Translation="当前"});
+        book.Add(new ConversationEntry{Id="before",MeetingId="older",Source="Excluded",Translation="旧内容"});
+        Call("OpenWorkflowHistory",false);Assert.That(UIString("workflowHeading"),Is.EqualTo("会议记录"));Assert.That(UIString("workflowDetails"),Does.Contain("Visible").And.Not.Contain("Excluded"));
+        Call("ToggleVoice");Assert.That(File.ReadAllText(Directory.GetFiles(Path.Combine(folder,"NotebookExports"))[0]),Does.Not.Contain("Excluded"));
+    }
+    [Test]public async Task ReviewStatusDoesNotClaimUnconfirmedOrUnsavedContentIsSaved()
+    {
+        Call("RequestWorkflow","start",null);var session=(CaptionSession)Get("session");session.BeginCapture();await session.SubmitAsync(new byte[]{1},true);
+        Call("DrawCaptionStatus");Assert.That(TextOf(Get("statusText")),Does.Contain("尚未保存"));
+        session.AcceptDraft();Call("DrawCaptionStatus");Assert.That(TextOf(Get("statusText")),Does.Contain("未保存在本机"));
+        Call("SaveAcceptedTurn");Call("DrawCaptionStatus");Assert.That(TextOf(Get("statusText")),Does.Contain("已保存在本机"));
+    }
+    [Test]public void EndConfirmationDefaultsToKeepingMeetingOpen()
+    {
+        Call("RequestWorkflow","start",null);Call("ShowWorkflowHome");Choose(4);
+        Assert.That(UIString("workflowHeading"),Is.EqualTo("结束本场会议？"));Call("ToggleVoice");Assert.That(Flow.phase,Is.EqualTo("live"));Assert.That(Get("endMeetingArmed"),Is.False);
+    }
+    [Test]public void ReadingLongRecordDoesNotResetPageOnPeriodicRedraw()
+    {
+        var body=string.Join("\n",new string[40]).Replace("\n","Long meeting sentence.\n");
+        ((ConversationNotebook)Get("notebook")).Add(new ConversationEntry{Id="long",MeetingId=Flow.id,Source=body,Translation="长文本"});
+        Call("OpenWorkflowHistory",false);Choose(3);int page=(int)UI.GetType().GetProperty("ContentPage").GetValue(UI);
+        Assert.That(page,Is.GreaterThan(1));Call("DrawWorkflowView");Assert.That((int)UI.GetType().GetProperty("ContentPage").GetValue(UI),Is.EqualTo(page));
+    }
     [Test]public void TitleEditorIsAnExplicitPreparationStepAndReturnsHome()
     {
         Call("OpenMeetingTitle");var ui=Get("meetingUI");Assert.That((bool)ui.GetType().GetProperty("EditorVisible").GetValue(ui),Is.True);

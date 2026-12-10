@@ -307,7 +307,7 @@ public sealed partial class MeetingOverlay : MonoBehaviour
                     {hover=c;cursor.rectTransform.position=hit-ray.direction*.003f;break;}
                 }
             }
-        foreach(var c in choices)c.image.color=(c==hover || WorkflowFocused(c))?new Color(.28f,.58f,.53f,.98f):new Color(.13f,.27f,.30f,.90f);
+        foreach(var c in choices)c.image.color=(c==hover || WorkflowFocused(c))?new Color(.27f,.53f,.49f,1f):WorkflowPrimary(c)?new Color(.12f,.38f,.34f,1f):new Color(.10f,.19f,.22f,1f);
         if(cursor!=null){cursor.gameObject.SetActive(hover!=null);cursor.transform.SetAsLastSibling();}
     }
     public bool TryConsumeTrigger()
