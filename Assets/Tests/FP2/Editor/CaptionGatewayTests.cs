@@ -210,4 +210,16 @@ public class CaptionGatewayTests
         }
         await serve;
     }
+
+    [Test]public async Task MeetingTerminologyGuidesTranslationWithoutRewritingTheUtterance()
+    {
+        using var listener=Listen(out string endpoint);string body=null;
+        var serve=Task.Run(async()=>{var context=await listener.GetContextAsync();using(var reader=new StreamReader(context.Request.InputStream))body=await reader.ReadToEndAsync();await Respond(context,"{\"choices\":[{\"message\":{\"content\":\"Please confirm the agenda and action items.\"}}]}");});
+        using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        const string source="请确认会议议程和行动事项，截止日期不是周五。";
+        await Gateway(endpoint).TranslateAsync(source,timeout.Token);await serve;
+        var request=JsonUtility.FromJson<ChatRequest>(body);
+        Assert.That(request.messages[0].content,Does.Contain("Meeting terminology").And.Contain("agenda").And.Contain("deadline"));
+        Assert.That(request.messages[1].content,Is.EqualTo(source));Assert.That(request.messages.Length,Is.EqualTo(2));
+    }
 }
