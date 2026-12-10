@@ -1,5 +1,7 @@
 # v0.5.0 meeting workflow
 
+> Historical feature notes / 历史说明：v0.6 的当前页面、按键和电脑入口请以 [使用指南](UI-Guide.zh-CN.md)及[完整截图](Screenshots.md)为准。此前许可证阻塞已解除，旧设计草图不代表当前界面。
+
 The application now follows **Prepare → Converse → Review**, with one meeting home rather than separate floating tools.
 
 - Prepare: select source language, check speech configuration and saving preference, set a title (80 characters maximum), prepare agenda, then start. Configuration presence does not prove network access.

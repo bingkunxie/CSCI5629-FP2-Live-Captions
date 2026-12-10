@@ -33,6 +33,7 @@ namespace FP2.Captions
             { "  |  Notes: ", "  |  记事本：" },
             { "Heard\n", "识别原文\n" },
             { "\n\nTranslation\n", "\n\n译文\n" },
+            { "\nTranslation\n", "\n译文\n" },
             { "  |  Check each speaker separately.", "  |  请逐人核对内容。" },
             { "  |  Previous translation", "  |  上一句译文" },
             { "A: next page / accept on last page   |   LEFT trigger: discard\n", "A：下一页／最后一页确认   |   左扳机：放弃\n" },

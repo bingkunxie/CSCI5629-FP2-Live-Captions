@@ -1,5 +1,7 @@
 **Latest: v0.5.0 meeting workflow** — prepare, converse and review through one meeting home; persistent meeting identity, shared stages and current-meeting reports. [Workflow guide](docs/Meeting-Workflow.md) · [中文使用说明](docs/Meeting-Workflow.zh-CN.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.5.0-meeting-workflow).
 
+**v0.6 guided meetings:** first-use practice, simpler page layouts, predictable controls, saved reading preferences, and one USB computer companion for connection checks, title/source editing and exported reports. [使用指南](docs/UI-Guide.zh-CN.md) · [All 35 UI screenshots](docs/Screenshots.md). Start the companion with `START-MEETING-COMPANION.cmd`.
+
 **Previous: v0.4.0 meeting records** — both speakers' records, source correction/retranslation, and retry without recording again. **A pages; B confirms/retries; X edits during review.** Agenda is collapsed by default. [New workflow and USB Chinese editor](docs/Meeting-Records.md) · [中文项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.4.0-meeting-records).
 
 **Previous: v0.3.2 thumbstick fix** — corrected right-stick reactions and left-stick agenda input. 73 Unity tests passed; APK installed on Quest 3. [Input details](docs/Controller-Input.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.3.2-thumbstick-fix).
@@ -14,7 +16,7 @@ Independent Unity project for Quest 3 Mandarin–English captions, optional tran
 
 Reuses the course gateway HTTP/WAV helpers and Quest setup from A3. Assignment scenes and A2/A3/A4 application scripts have been removed. Caption cancellation, paging, controller mappings and UI are retained.
 
-Choose **Start meeting** from preparation first. Hold the right trigger to record; release to translate. Left trigger cancels, X changes height, and A advances long captions. B toggles translated voice, Y switches translation direction, and left grip toggles camera gesture detection. See [feature controls and validation](docs/Features.md).
+Choose **Start meeting** from preparation first. Hold the right trigger to record; release to translate. Left trigger cancels, A/X page through accepted captions, and Y/right grip opens meeting home. In review, B confirms and X edits the original. Voice, language and reading comfort are explicit settings; left grip toggles camera gesture detection. See [feature controls and validation](docs/Features.md).
 
 Use the existing course key via `UMN_GATEWAY_KEY_FILE` in the Editor. No credential was copied into this project. Android setup writes the existing key into private app data using `Tools/fp2_device_setup.py`.
 

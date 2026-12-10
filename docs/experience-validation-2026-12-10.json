@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-10",
+  "version": "0.6.0",
+  "versionCode": 8,
+  "unityTests": {
+    "passed": 116,
+    "failed": 0
+  },
+  "pythonTests": {
+    "passed": 47,
+    "failed": 0
+  },
+  "usbCompanionProbe": "passed: actual Quest Unicode title, length limit, report copy, original private hashes retained",
+  "browserProbe": "passed with synthetic fixture: load, edit, send, report copy, language switch",
+  "screenshots": {
+    "count": 35,
+    "source": "31 actual Unity Editor page/state renders; 4 actual browser page/language captures, synthetic data"
+  },
+  "device": {
+    "version": "0.6.0",
+    "versionCode": 8,
+    "install": "Success",
+    "privateDataHashesPreserved": true,
+    "ready": [
+      "12-10 10:23:53.541 I/Unity   (21665): [FP2] Ready. Route=USB / laptop VPN relay"
+    ],
+    "crashes": [],
+    "apkBytes": 124125116,
+    "apkSha256": "90eefa6e7095aa37ae6ab00bb5e663ce9fb315d271a56d058d3aee383a60d16a",
+    "time": "2026-12-10T16:24:07.916528+00:00"
+  },
+  "limitations": [
+    "No new human comfort study",
+    "No new two-physical-headset trial",
+    "No new campus speech-quality requests",
+    "Screenshots are not headset photographs"
+  ]
+}

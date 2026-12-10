@@ -4,10 +4,11 @@
 
 - Right trigger: hold to record, release to translate.
 - Left trigger: cancel recording, translation, or speech.
-- **B:** translated voice on/off (off at launch).
-- **Y:** Mandarin → English / English → Mandarin. Switching cancels the current turn and clears its text.
-- X: lower/upper caption panel.
-- A: next page of a long caption.
+- **B:** confirms a reviewed draft, retries a retained-source translation, or selects a menu item. Idle B shows status.
+- **Y / right grip:** meeting home / back. Handle pending drafts first.
+- X: previous accepted-caption page; edit source while reviewing; previous menu item.
+- A: next caption page / next menu item.
+- Voice, translation direction and reading position: Meeting settings. See [v0.6 guide](UI-Guide.zh-CN.md).
 - **Left grip:** camera gesture mode on/off (off at launch). This is the side squeeze button under the left middle finger, not the front index-finger trigger.
 - Editor equivalents: Space, Escape, V, L, H, Right Arrow, G.
 

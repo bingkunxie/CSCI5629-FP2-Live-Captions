@@ -32,13 +32,17 @@ public sealed partial class QuestLiveCaptions
         statusText.font = captionText.font;
         hintText.font = modeText.font = languageLabel.font = captionText.font;
         panel.sizeDelta = new Vector2(1000, 600);
-        captionText.rectTransform.sizeDelta = new Vector2(944, 220);
-        statusText.rectTransform.anchoredPosition = new Vector2(0, -294);
-        statusText.rectTransform.sizeDelta = new Vector2(944, 60);
-        modeText.rectTransform.anchoredPosition = new Vector2(0, -362);
-        modeText.rectTransform.sizeDelta = new Vector2(944, 95);
-        hintText.rectTransform.anchoredPosition = new Vector2(0, -470);
-        hintText.rectTransform.sizeDelta = new Vector2(944, 110);
+        captionText.rectTransform.sizeDelta = new Vector2(900, 260);
+        captionText.fontSize=34;captionText.lineSpacing=12;
+        languageLabel.rectTransform.sizeDelta=new Vector2(900,40);
+        languageLabel.fontSize=23;
+        statusText.fontSize=23;modeText.fontSize=20;hintText.fontSize=21;
+        statusText.rectTransform.anchoredPosition = new Vector2(0, -350);
+        statusText.rectTransform.sizeDelta = new Vector2(900, 70);
+        modeText.rectTransform.anchoredPosition = new Vector2(0, -428);
+        modeText.rectTransform.sizeDelta = new Vector2(900, 48);
+        hintText.rectTransform.anchoredPosition = new Vector2(0, -498);
+        hintText.rectTransform.sizeDelta = new Vector2(900, 84);
     }
 
     private void ApplyVoicePreset()
@@ -51,7 +55,7 @@ public sealed partial class QuestLiveCaptions
         if(workflow!=null)
         {
             if(meetingUI.EditorVisible){meetingUI.CloseEditor();ShowWorkflowHome();return;}
-            if(meetingUI.WorkflowVisible && workflow.phase=="live")ReturnToCaptions();else ShowWorkflowHome();return;
+            if(meetingUI.WorkflowVisible && !toolsOpen && !historyOpen && workflow.phase=="live")ReturnToCaptions();else ShowWorkflowHome();return;
         }
         if(session!=null && (session.HasRecoverableDraft || session.State==CaptionState.Transcribing || session.State==CaptionState.Translating || session.State==CaptionState.Listening))
         { statusText.text=L("Confirm or discard the current turn before opening tools."); return; }
@@ -161,6 +165,7 @@ public sealed partial class QuestLiveCaptions
 
     private void DrawHistory()
     {
+        if(workflow!=null){DrawMeetingHistory();return;}
         var visible=VisibleHistory();
         if (visible.Count == 0) captionText.text = L("Your notebook is empty.");
         else

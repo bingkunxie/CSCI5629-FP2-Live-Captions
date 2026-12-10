@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Bundled vector-like UI artwork: independent of platform emoji fonts.
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class ReactionGraphic : MaskableGraphic
 {
     public string Kind = "like";
