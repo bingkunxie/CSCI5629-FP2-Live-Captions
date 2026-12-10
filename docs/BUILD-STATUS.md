@@ -1,3 +1,16 @@
+# v0.8.1 question icon — December 10, 2026
+
+Question artwork now uses a curved constant-width stroke and separate dot inside the existing blue circle. This fixes the concave polygon's incorrect triangle-fan fill. [Actual UI screenshots](Question-Icon-Fix.md).
+
+- 124/124 Unity tests passed. Palette and local feedback preview visually checked; no text overflow.
+- Android0.8.1/code11 built and scanned; APK116584260 bytes, SHA256 `4bb0691ed0d93bd7beaf96aaed2e80ee5fdfffad1bcc4dc9216cf6ac49aa39b4`.
+- Installed-r with checked private hashes retained; cold launch reached Ready. No new speech, two-headset or human study was performed.
+- Only question artwork changed at runtime; other reactions, controls and data formats remain unchanged. Independent source review found no issue.
+
+[Machine-readable evidence](question-validation-2026-12-10.json).
+
+---
+
 # v0.8.0 reading hierarchy — December 10, 2026
 
 Live translation, draft review and saved-record reading now have distinct text hierarchy within the existing pages. Larger captions, quiet source/translation labels and a taller record area put content first; compact controls and contextual auxiliary text reduce competing information. [Guide](UI-Guide.zh-CN.md) · [44 UI screenshots](Screenshots.md).

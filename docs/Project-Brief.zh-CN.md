@@ -1,5 +1,7 @@
 # 项目简报：Quest 3 双语会议字幕与记录
 
+v0.8.1 小修订：疑问表情改为清晰的问号，按钮与本机反馈共用新图形。[截图](Question-Icon-Fix.md)。
+
 ## 2026-12-10 v0.8：按场景安排文字层级
 
 会中以大字号译文为主，核对页明确区分原文和译文，记录页扩大正文区域并将操作收拢到底部。常规状态计数不再持续占用字幕空间，保存失败、记录关闭和朗读异常仍保留。没有新增页面或切换模式，继续遵循简洁、减少冗杂、功能统合。用户文字及导出内容保持原样，长内容与大字号继续分页。
@@ -18,7 +20,7 @@
 
 Unity 116 项与 Python 47 项测试通过；真实 USB 编辑及报告取回通过，原有数据哈希不变。完整截图和具体操作见 [使用指南](UI-Guide.zh-CN.md) 与 [页面图集](Screenshots.md)。本轮不声称已完成人体舒适度或双头显语音验收。
 
-更新日期：2026 年 12 月 10 日。当前交付版本：**v0.8.0，Android versionCode 10**。
+更新日期：2026 年 12 月 10 日。当前交付版本：**v0.8.1，Android versionCode 11**。
 
 ## 项目定位
 
@@ -92,7 +94,7 @@ FP3 下一步应优先完成：解除正常系统提示后的真人按键与纠�
 ## 交付入口
 
 - [代码仓库](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions)
-- [v0.8.0 安装包、辅助工具、截图与校验文件](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.8.0-reading-hierarchy)
+- [v0.8.1 安装包与截图](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.8.1-question-icon)
 - [当前中文操作说明](UI-Guide.zh-CN.md)
 - [英文流程和同步限制](Meeting-Workflow.md)
 

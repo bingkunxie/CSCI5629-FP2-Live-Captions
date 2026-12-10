@@ -47,7 +47,7 @@ public static class MeetingWorkflowPreview
                 // Frame the screen-space capture after comfort changes the real VR transform.
                 panel.localScale=Vector3.one;panel.localRotation=Quaternion.identity;panel.anchoredPosition=new Vector2(0,300);
                 if(name=="23-agenda-progress-zh"){panel.localScale=Vector3.one*.75f;panel.anchoredPosition=new Vector2(-200,200);}
-                if(name=="24-reactions-zh"){panel.localScale=Vector3.one*.8f;panel.anchoredPosition=new Vector2(0,180);}
+                if(name=="24-reactions-zh" || name.StartsWith("question-")){panel.localScale=Vector3.one*.8f;panel.anchoredPosition=new Vector2(0,180);}
                 var hierarchy=new System.Text.StringBuilder();
                 foreach(var tr in canvas.GetComponentsInChildren<Transform>(true))
                     if(tr.name=="Meeting home" || tr.name=="Meeting workflow")hierarchy.Append(tr.name+" active="+tr.gameObject.activeInHierarchy+" position="+tr.position+" layer="+tr.gameObject.layer+"\n");
@@ -61,6 +61,13 @@ public static class MeetingWorkflowPreview
                 var old=RenderTexture.active;RenderTexture.active=target;var image=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
                 image.ReadPixels(new Rect(0,0,target.width,target.height),0,0);image.Apply();File.WriteAllBytes(Path.Combine(output,name+".png"),image.EncodeToPNG());
                 RenderTexture.active=old;UnityEngine.Object.DestroyImmediate(image);
+            }
+            if(Environment.GetEnvironmentVariable("FP2_REACTION_PREVIEW")=="1")
+            {
+                Set("session",new CaptionSession(new PreviewGateway()));Call("ShowDirection");Call("RequestWorkflow","start",null);Call("ReturnToCaptions");
+                var overlay=(MeetingOverlay)Get("meetingUI");overlay.TogglePalette();Capture("question-palette");
+                overlay.ShowReaction("A","question",false);Capture("question-sent");
+                Debug.Log("[FP2 Question] Palette and local reaction preview rendered.");EditorApplication.Exit(0);return;
             }
             Call("InitializeExperience");Call("ShowDirection");Capture("12-guide-welcome-zh");
             Call("ToggleVoice");Capture("13-guide-record-zh");Call("GuideBeginRecording");Capture("14-guide-hold-zh");

@@ -1,0 +1,27 @@
+{
+  "version": "0.8.1",
+  "versionCode": 11,
+  "unityTests": {
+    "passed": 124,
+    "failed": 0
+  },
+  "device": {
+    "version": "0.8.1",
+    "versionCode": 11,
+    "install": "Success",
+    "privateDataHashesPreserved": true,
+    "ready": [
+      "12-10 14:17:52.191 I/Unity   (  453): [FP2] Ready. Route=USB / laptop VPN relay"
+    ],
+    "crashes": [],
+    "apkBytes": 116584260,
+    "apkSha256": "4bb0691ed0d93bd7beaf96aaed2e80ee5fdfffad1bcc4dc9216cf6ac49aa39b4",
+    "time": "2026-12-10T20:18:07.926267+00:00"
+  },
+  "screenshots": {
+    "actualEditor": true,
+    "syntheticData": true,
+    "localFeedbackPreview": true
+  },
+  "scope": "Question artwork only; no reaction protocol or stored-data changes"
+}

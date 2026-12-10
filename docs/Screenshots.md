@@ -1,8 +1,10 @@
 # v0.8 完整页面截图
 
+疑问图标页已更新至 v0.8.1；[查看按钮及反馈的修订截图](Question-Icon-Fix.md)。
+
 40 张头显页面/状态来自实际 Unity 界面的 Editor 渲染；4 张未改动的电脑页面沿用 v0.7 的实际浏览器及合成数据截图。全部使用示例内容，不是用户会议记录，也不是头显实拍或真人验收。
 
-[使用指南](UI-Guide.zh-CN.md) · [下载版本](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.8.0-reading-hierarchy)
+[使用指南](UI-Guide.zh-CN.md) · [下载版本](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.8.1-question-icon)
 
 ## 会前准备（中文）
 
