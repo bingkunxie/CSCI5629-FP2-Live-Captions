@@ -86,3 +86,6 @@ UnsentMeetingRecords/
 
 # Local first-use / comfort preferences
 ui-preferences.json*
+
+ReportRequests/
+ReportReceipts/

@@ -1,3 +1,20 @@
+# v0.7.0 simple settings and report handoff — December 10, 2026
+
+Common settings are directly accessible, with less-used controls in named categories. Ending a meeting leads to one explicit save action; the USB computer companion retrieves the immutable current-meeting report, verifies its contents, and acknowledges completion. Pending requests survive disconnects and subsequent meetings. [Guide](UI-Guide.zh-CN.md) · [38 UI screenshots](Screenshots.md).
+
+- **120/120 Unity EditMode tests passed**, zero failures (`handoff-tests-final.xml`).
+- **59/59 Python tests passed**, including failed acknowledgements, changed requests, hash mismatches, existing-file conflicts, malformed paths and background processing without a browser.
+- Actual Quest USB synthetic report probe passed: background copy, content verification, matching receipt and idempotent retry. Probe-only files removed; original private data hashes unchanged.
+- Actual browser UI with synthetic data passed editing, pending headset confirmation, automatic report status, folder-button invocation, local report reading and language switching. The folder opener was mocked in the browser fixture.
+- Android **0.7.0 / code 9** built; APK **116582748 bytes**, SHA256 `67a7706c1f97c495b217ac6ab7cf613f2708869cf28d936e5866bbfe64d83e69`. Decompressed credential/private-data scan and obsolete-shader check passed.
+- Installed using `adb install -r`; immediate pre/post-install private hashes matched. Cold launch logged **[FP2] Ready. Route=USB / laptop VPN relay**. This is startup evidence, not physical controller or speech acceptance.
+- All **38 screenshots** (34 Unity Editor, 4 browser) use actual application UI with synthetic content; no text overflow detected. They are not headset photographs or human evaluation.
+- Focused independent source review found no blocking/important issue. Practice is a full learning flow and still exits to meeting home; settings categories, comfort and computer help return to common settings.
+
+[Machine-readable evidence](handoff-validation-2026-12-10.json). No new human usability/comfort evaluation, two-real-headset trial or campus speech-quality test. A successful transfer receipt records a completed copy, not continuous backup. Existing notebook/replay limits remain documented in the guide.
+
+---
+
 # v0.6.0 guided meetings — December 10, 2026
 
 Simplified meeting pages, contextual controls/status, microphone-free first-use practice, persistent reading preferences, and one USB computer companion are implemented. Reaction artwork now explicitly requires its CanvasRenderer dependency, fixing missing icons. [Guide](UI-Guide.zh-CN.md) · [All UI screenshots](Screenshots.md).

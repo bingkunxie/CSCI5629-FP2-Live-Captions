@@ -71,6 +71,7 @@ public static class MeetingWorkflowPreview
             Call("ShowDirection");Call("DrawWorkflowView");Capture("01-prepare-zh");
             Set("direction",TranslationDirection.EnglishToMandarin);Call("ShowDirection");Call("DrawWorkflowView");Capture("02-prepare-en");
             Set("direction",TranslationDirection.MandarinToEnglish);Call("ShowDirection");Call("OpenWorkflowSettings");Capture("03-settings-zh");
+            Set("settingsPage",0);Call("DrawMeetingPreferences");Capture("36-meeting-options-zh");
             Set("settingsPage",1);Call("DrawMeetingPreferences");Capture("04-speech-settings-zh");
             Set("settingsPage",2);Call("DrawMeetingPreferences");Capture("05-display-settings-zh");
             Set("settingsPage",3);Call("DrawMeetingPreferences");Capture("21-help-settings-zh");
@@ -84,6 +85,12 @@ public static class MeetingWorkflowPreview
             Call("OpenWorkflowHistory",false);Capture("08-records-zh");
             Call("ShowWorkflowHome");Set("endMeetingArmed",true);Call("DrawWorkflowView");Capture("25-end-confirm-zh");Call("RequestWorkflow","end",null);Capture("09-meeting-complete-zh");
             Call("ExportCurrentMeeting");Capture("10-export-status-zh");
+            var transferType=type.GetNestedType("ReportTransfer",BindingFlags.NonPublic);
+            var transfer=JsonUtility.FromJson(File.ReadAllText((string)type.GetProperty("ReportRequestPath",Flags).GetValue(host)),transferType);
+            string receiptPath=(string)type.GetProperty("ReportReceiptPath",Flags).GetValue(host);
+            transferType.GetField("state").SetValue(transfer,"saved");Call("WritePrivateJson",receiptPath,JsonUtility.ToJson(transfer));Set("reportStatusMeeting","");Call("DrawWorkflowView");Capture("37-report-saved-zh");
+            transferType.GetField("state").SetValue(transfer,"error");Call("WritePrivateJson",receiptPath,JsonUtility.ToJson(transfer));Set("reportStatusMeeting","");Call("DrawWorkflowView");Capture("38-report-retry-zh");
+
             Call("RequestWorkflow","new",null);Call("RequestWorkflow","start",null);gateway.Fail=true;
             session.BeginCapture();session.SubmitAsync(new byte[]{1},true).GetAwaiter().GetResult();Call("RefreshView");Capture("11-retry-zh");
             session.Cancel();Call("OpenWorkflowHistory",false);Capture("26-empty-records-zh");

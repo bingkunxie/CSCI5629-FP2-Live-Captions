@@ -1,0 +1,58 @@
+{
+  "version": "0.7.0",
+  "versionCode": 9,
+  "unityTests": {
+    "passed": 120,
+    "failed": 0,
+    "artifact": "handoff-tests-final.xml"
+  },
+  "pythonTests": {
+    "passed": 59,
+    "failed": 0,
+    "artifact": "handoff-python-final.log"
+  },
+  "device": {
+    "version": "0.7.0",
+    "versionCode": 9,
+    "install": "Success",
+    "privateDataHashesPreserved": true,
+    "ready": [
+      "12-10 13:14:23.548 I/Unity   (27391): [FP2] Ready. Route=USB / laptop VPN relay"
+    ],
+    "crashes": [],
+    "apkBytes": 116582748,
+    "apkSha256": "67a7706c1f97c495b217ac6ab7cf613f2708869cf28d936e5866bbfe64d83e69",
+    "time": "2026-12-10T19:14:39.583517+00:00"
+  },
+  "screenshots": {
+    "count": 38,
+    "unityEditor": 34,
+    "browser": 4,
+    "syntheticData": true,
+    "headsetPhotos": false
+  },
+  "usbProbe": {
+    "syntheticReport": true,
+    "backgroundWithoutBrowser": true,
+    "verifiedContentAndReceipt": true,
+    "idempotentRetry": true,
+    "originalPrivateHashesPreserved": true,
+    "probeFilesRemoved": true
+  },
+  "browser": {
+    "syntheticDevice": true,
+    "draftEditing": true,
+    "pendingHeadsetConfirmation": true,
+    "automaticReportStatus": true,
+    "folderButton": true,
+    "localReportRead": true,
+    "languageSwitch": true
+  },
+  "limitations": [
+    "No new human usability or comfort evaluation",
+    "No two-real-headset acceptance",
+    "No new campus speech calls",
+    "Receipt records a completed copy, not continuous backup",
+    "Local notebook and relay replay are capped at 500 turns"
+  ]
+}

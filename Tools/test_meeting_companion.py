@@ -43,6 +43,11 @@ class CompanionHttpTests(unittest.TestCase):
     def test_local_status_and_html(self):
         self.assertTrue(json.load(urllib.request.urlopen(self.url+'/status'))['connected'])
         self.assertIn('会议助手',urllib.request.urlopen(self.url+'/').read().decode('utf-8-sig'))
+    def test_automatic_handoff_status_and_local_saved_report_endpoint(self):
+        self.server.service.handoff_status.return_value=dict(connected=True,reports=[dict(state='saved')],folder='output')
+        self.assertEqual(json.load(urllib.request.urlopen(self.url+'/handoff'))['reports'][0]['state'],'saved')
+        self.server.service.read_saved_report.return_value=b'local report'
+        self.assertEqual(urllib.request.urlopen(self.url+'/saved-report?name='+NAME).read(),b'local report')
     def test_cross_origin_write_rejected(self):
         req=urllib.request.Request(self.url+'/copy',data=b'{}',headers={'Origin':'https://example.org','X-Caption-Editor':'1'})
         with self.assertRaises(urllib.error.HTTPError) as e:urllib.request.urlopen(req)

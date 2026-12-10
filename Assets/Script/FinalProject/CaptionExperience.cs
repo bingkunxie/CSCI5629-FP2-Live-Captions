@@ -58,7 +58,7 @@ public sealed partial class QuestLiveCaptions
             W("Reset display preferences","恢复默认显示"),W("Back to settings","返回设置")};
         Action[] actions={()=>ChangeComfort(()=>experience.textSize=(experience.textSize+1)%3),()=>ChangeComfort(()=>experience.distance=(experience.distance+1)%3),
             ()=>ChangeComfort(()=>experience.height=(experience.height+1)%3),()=>ChangeComfort(()=>experience.highContrast=!experience.highContrast),
-            ()=>ChangeComfort(()=>{experience.textSize=0;experience.distance=1;experience.height=1;experience.highContrast=true;}),()=>{experiencePage="";OpenWorkflowSettings();settingsPage=2;DrawMeetingPreferences();}};
+            ()=>ChangeComfort(()=>{experience.textSize=0;experience.distance=1;experience.height=1;experience.highContrast=true;}),()=>{experiencePage="";OpenWorkflowSettings();}};
         meetingUI.DrawWorkflow(W("Reading comfort","阅读舒适度"),W("Adjust without changing meeting content","调整显示，不改变会议内容"),
             experienceNotice.Length>0?experienceNotice:W("Sample: comfortable bilingual reading · 双语阅读示例","双语阅读示例 · Comfortable bilingual reading"),labels,actions,PageNavigation,"list","comfort");
     }
@@ -67,8 +67,8 @@ public sealed partial class QuestLiveCaptions
     private void DrawCompanionHelp()
     {
         meetingUI.DrawWorkflow(W("Computer companion","电脑会议助手"),W("USB connection · one local page","USB 连接 · 一个本机页面"),
-            W("1  Connect Quest by USB and allow debugging.\n2  On the computer, open START-MEETING-COMPANION.cmd.\n3  Check connection, edit text or copy exported reports.","1  用 USB 连接 Quest，并允许调试。\n2  电脑打开 START-MEETING-COMPANION.cmd。\n3  检查连接、编辑中文或取回已导出的报告。"),
-            new[]{W("Back to meeting","返回会议首页")},new Action[]{()=>{experiencePage="";ShowWorkflowHome();}},PageNavigation,"home","companion");
+            W("1  Connect Quest by USB and allow debugging.\n2  On the computer, open START-MEETING-COMPANION.cmd.\n3  Check connection or edit text. Report requests are saved automatically.","1  用 USB 连接 Quest，并允许调试。\n2  电脑打开 START-MEETING-COMPANION.cmd。\n3  检查连接或编辑中文，报告保存请求会自动处理。"),
+            new[]{W("Back to settings","返回设置")},new Action[]{()=>{experiencePage="";OpenWorkflowSettings();}},PageNavigation,"home","companion");
     }
     private void OpenGuide()
     {
