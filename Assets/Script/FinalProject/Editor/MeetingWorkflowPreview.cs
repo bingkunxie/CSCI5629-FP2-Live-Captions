@@ -16,8 +16,9 @@ public static class MeetingWorkflowPreview
     private sealed class PreviewGateway:ICaptionGateway
     {
         public bool Fail;
-        public Task<string> TranscribeAsync(byte[] audio,CancellationToken token)=>Task.FromResult("我们周五完成评估。");
-        public Task<string> TranslateAsync(string source,CancellationToken token)=>Fail?Task.FromException<string>(new CaptionServiceException(CaptionFailure.Network)):Task.FromResult("We will finish the review on Friday.");
+        public string Source="我们周五完成评估。",Translation="We will finish the review on Friday.";
+        public Task<string> TranscribeAsync(byte[] audio,CancellationToken token)=>Task.FromResult(Source);
+        public Task<string> TranslateAsync(string source,CancellationToken token)=>Fail?Task.FromException<string>(new CaptionServiceException(CaptionFailure.Network)):Task.FromResult(Translation);
     }
     private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
     public static void Render()
@@ -42,6 +43,7 @@ public static class MeetingWorkflowPreview
             var flow=(MeetingContext)Get("workflow");flow.title="跨语言项目讨论 / Project discussion";
             void Capture(string name)
             {
+                Call("UpdateWorkflowBadge"); // Preview has no Update loop; refresh the language-dependent badge explicitly.
                 // Frame the screen-space capture after comfort changes the real VR transform.
                 panel.localScale=Vector3.one;panel.localRotation=Quaternion.identity;panel.anchoredPosition=new Vector2(0,300);
                 if(name=="23-agenda-progress-zh"){panel.localScale=Vector3.one*.75f;panel.anchoredPosition=new Vector2(-200,200);}
@@ -98,6 +100,16 @@ public static class MeetingWorkflowPreview
             Call("OpenComfort");var prefs=Get("experience");prefs.GetType().GetField("textSize").SetValue(prefs,2);Call("ApplyComfort");Call("DrawComfort");Capture("28-comfort-large-zh");prefs.GetType().GetField("textSize").SetValue(prefs,0);Call("ApplyComfort");
             Set("direction",TranslationDirection.EnglishToMandarin);Call("ShowDirection");Call("DrawComfort");Capture("29-comfort-en");
             Call("OpenGuide");Capture("30-guide-en");Call("CloseGuide");Call("OpenWorkflowSettings");Capture("31-settings-en");
+            Set("direction",TranslationDirection.MandarinToEnglish);Call("ShowDirection");Call("UpdateWorkflowBadge");Call("ReturnToCaptions");gateway.Fail=false;
+            gateway.Source=string.Join(" ",System.Linq.Enumerable.Repeat("本次讨论确定先完成可用性评估，再整理会议记录。我们会保留原文，核对译文，并清楚标出需要继续讨论的事项。",8));
+            gateway.Translation=string.Join(" ",System.Linq.Enumerable.Repeat("We will finish the usability review before organizing the meeting records. Keep the original text and check the translation before saving.",8));
+            session.BeginCapture();session.SubmitAsync(new byte[]{1},true).GetAwaiter().GetResult();Call("RefreshView");Capture("39-long-review-zh");
+            session.AcceptDraft();Call("RefreshView");prefs.GetType().GetField("textSize").SetValue(prefs,2);Call("ApplyComfort");Call("OpenWorkflowHistory",false);Capture("40-large-records-zh");
+            prefs.GetType().GetField("textSize").SetValue(prefs,0);Call("ApplyComfort");Set("direction",TranslationDirection.EnglishToMandarin);Call("ShowDirection");Call("ReturnToCaptions");
+            gateway.Source="We will review the feedback on Friday and share the confirmed meeting notes.";gateway.Translation="我们会在周五讨论反馈，并分享已核对的会议记录。";
+            session.BeginCapture();session.SubmitAsync(new byte[]{1},true).GetAwaiter().GetResult();Call("RefreshView");Capture("41-review-en");
+            session.AcceptDraft();Call("RefreshView");Capture("42-live-en");Call("OpenWorkflowHistory",false);Capture("43-records-en");
+            prefs.GetType().GetField("textSize").SetValue(prefs,2);Call("ApplyComfort");Call("OpenWorkflowHistory",false);Capture("44-large-records-en");
             Debug.Log("[FP2 Workflow] All application pages rendered with synthetic data.");EditorApplication.Exit(0);
         }
         catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}

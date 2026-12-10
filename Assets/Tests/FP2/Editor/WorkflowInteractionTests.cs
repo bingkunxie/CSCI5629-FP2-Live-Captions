@@ -205,4 +205,45 @@ public class WorkflowInteractionTests
         ui.GetType().GetMethod("SetCorrectionText").Invoke(ui,new object[]{"中文项目会议"});Call("ToggleVoice");
         Assert.That(Flow.title,Is.EqualTo("中文项目会议"));Assert.That(Flow.phase,Is.EqualTo("preparing"));Assert.That(Home,Is.True);
     }
+    private sealed class LiteralGateway:ICaptionGateway
+    {
+        public string Value="<size=200>literal</size> </noparse> <color=red>会议</color>";
+        public Task<string> TranscribeAsync(byte[] a,CancellationToken t)=>Task.FromResult(Value);
+        public Task<string> TranslateAsync(string s,CancellationToken t)=>Task.FromResult(Value);
+    }
+    private string Parsed(object label)
+    {
+        label.GetType().GetMethod("ForceMeshUpdate",new[]{typeof(bool),typeof(bool)}).Invoke(label,new object[]{true,true});
+        return (string)label.GetType().GetMethod("GetParsedText").Invoke(label,null);
+    }
+    [TestCase(true)][TestCase(false)]public async Task ReadingHierarchyRendersLiteralMarkupAndSavesUnformattedContent(bool chinese)
+    {
+        Set("direction",chinese?TranslationDirection.MandarinToEnglish:TranslationDirection.EnglishToMandarin);
+        var gateway=new LiteralGateway();var session=new CaptionSession(gateway);Set("session",session);Call("RequestWorkflow","start",null);
+        session.BeginCapture();await session.SubmitAsync(new byte[]{1},true);Call("RefreshView");
+        Assert.That(Parsed(Get("captionText")),Does.Contain(gateway.Value));Assert.That(session.DraftTranscript,Is.EqualTo(gateway.Value));
+        session.AcceptDraft();Call("RefreshView");Assert.That(Parsed(Get("captionText")),Is.EqualTo(gateway.Value));
+        var book=(ConversationNotebook)Get("notebook");Assert.That(book.Entries[0].Source,Is.EqualTo(gateway.Value));
+        Call("OpenWorkflowHistory",false);var ui=Get("meetingUI");var body=ui.GetType().GetField("workflowDetails",Flags).GetValue(ui);
+        Assert.That(Parsed(body),Does.Contain(gateway.Value));Assert.That(book.ToMarkdown(Flow.id),Does.Contain(gateway.Value).And.Not.Contain("#A8CEC7"));
+    }
+    [Test]public void LongRecordsKeepPagingAndDefaultLayoutReturnsAfterReading()
+    {
+        Call("RequestWorkflow","start",null);var book=(ConversationNotebook)Get("notebook");
+        book.Add(new ConversationEntry{Id="long",MeetingId=Flow.id,Source=new string('会',1800),Translation=new string('W',1800)});
+        Call("OpenWorkflowHistory",false);var ui=Get("meetingUI");var body=(Component)ui.GetType().GetField("workflowDetails",Flags).GetValue(ui);
+        float height=((RectTransform)body.transform).sizeDelta.y;Assert.That((int)ui.GetType().GetProperty("ContentPages").GetValue(ui),Is.GreaterThan(1));
+        Choose(3);Assert.That((int)ui.GetType().GetProperty("ContentPage").GetValue(ui),Is.EqualTo(2));
+        Parsed(body);int pages=(int)ui.GetType().GetProperty("ContentPages").GetValue(ui);Assert.That(UIString("workflowHint"),Does.Contain("2/"+pages));
+        Call("ShowWorkflowHome");Assert.That(((RectTransform)body.transform).sizeDelta.y,Is.LessThan(height));
+        Assert.That((bool)body.GetType().GetProperty("richText").GetValue(body),Is.False);
+    }
+    [Test]public void QuietLiveSurfaceKeepsSaveFailureVisible()
+    {
+        Call("RequestWorkflow","start",null);Call("RefreshModes");var modes=(Component)Get("modeText");Assert.That(modes.gameObject.activeSelf,Is.False);
+        Set("notebookMessage","Save failed; caption available");Call("RefreshModes");Assert.That(modes.gameObject.activeSelf,Is.True);
+        Assert.That(Parsed(modes),Is.Not.Empty);Call("ShowWorkflowHome");Assert.That(modes.gameObject.activeSelf,Is.False);
+        Call("ReturnToCaptions");Assert.That(modes.gameObject.activeSelf,Is.True);
+    }
+
 }
