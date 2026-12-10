@@ -1,6 +1,6 @@
 **Latest: v0.8.1 — clear question icon.** The question reaction now has a curved hook and separate dot in both the palette and feedback. [Actual UI screenshots](docs/Question-Icon-Fix.md). Live translations use larger text; review separates original and translation with quiet section labels; saved records use a taller reading area and compact controls. Routine counters leave the live surface while actionable warnings remain. Direct settings and verified automatic USB report handoff remain available through `START-MEETING-COMPANION.cmd`.
 
-[Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.8.1-question-icon) · [使用指南](docs/UI-Guide.zh-CN.md) · [All 44 UI screenshots](docs/Screenshots.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Validation](docs/BUILD-STATUS.md).
+[Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.8.1-question-icon) · [使用指南](docs/UI-Guide.zh-CN.md) · [首次使用完整流程与体验走查](docs/First-Use-Walkthrough.zh-CN.md) · [All 44 UI screenshots](docs/Screenshots.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Validation](docs/BUILD-STATUS.md).
 
 **Previous: v0.4.0 meeting records** — both speakers' records, source correction/retranslation, and retry without recording again. **A pages; B confirms/retries; X edits during review.** Agenda is collapsed by default. [New workflow and USB Chinese editor](docs/Meeting-Records.md) · [中文项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.4.0-meeting-records).
 
@@ -57,4 +57,4 @@ Implemented: a collapsible translucent controller menu with Like/Applause/Love/Q
 
 ## Interface language
 
-The headset UI follows the selected **source language**: Mandarin → Chinese UI; English → English UI. Press Y outside menus to switch. This includes status/error messages, tools, notebook, agenda and reactions; participant content and translated captions keep their own language. See [UI language behavior and development rule](docs/UI-Language.md).
+The headset UI follows the selected **source language**: Mandarin → Chinese UI; English → English UI. Change the source language from Meeting settings; Y returns to the meeting home outside menus. This includes status/error messages, tools, notebook, agenda and reactions; participant content and translated captions keep their own language. See [UI language behavior and development rule](docs/UI-Language.md).
