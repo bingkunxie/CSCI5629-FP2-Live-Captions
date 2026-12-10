@@ -1,4 +1,8 @@
-**Latest: v0.9.0 — simpler first use.** Preparation now offers a real, isolated speech trial before starting; offline practice never claims online readiness. Records use A/X to read continuously across pages and turns. X opens one correction choice: say it again, system input or computer input, with the VR keyboard optional. Trial content is never saved or sent to a partner; corrected translations still require confirmation.
+**Latest: v0.10.0 — general meeting terminology.** Bundles 215 original Chinese/English meeting terms, preloaded locally. Each translation receives only relevant contextual hints (up to 8 terms / 1536 additional characters); the original utterance and confirmation workflow remain intact. No extra request or UI control is added. This targets consistency, not guaranteed faster translation or language-exam certification.
+
+[Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.10.0-meeting-terminology) · [词库及说明](docs/Meeting-Terminology.zh-CN.md) · [验证与限制](docs/Terminology-Validation.md).
+
+**Previous: v0.9.0 — simpler first use.** Preparation now offers a real, isolated speech trial before starting; offline practice never claims online readiness. Records use A/X to read continuously across pages and turns. X opens one correction choice: say it again, system input or computer input, with the VR keyboard optional. Trial content is never saved or sent to a partner; corrected translations still require confirmation.
 
 [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.9.0-first-use) · [使用指南](docs/UI-Guide.zh-CN.md) · [首次使用完整流程](docs/First-Use-Walkthrough.zh-CN.md) · [59 UI screenshots](docs/Screenshots.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Validation](docs/BUILD-STATUS.md).
 

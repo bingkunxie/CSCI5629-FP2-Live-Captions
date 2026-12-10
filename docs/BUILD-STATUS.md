@@ -1,3 +1,19 @@
+# v0.10.0 meeting terminology — December 10, 2026
+
+Bundled 215 original reviewed Mandarin/English meeting terms. One-time local preload; longest relevant phrases, English boundaries, at most 8 hints / 1536 additional characters per request. Exact utterance and existing review/records preserved. UI unchanged from v0.9.
+
+- **146/146 Unity tests and 59/59 Python tests passed.** Independent read-only review corrected booking/concern ambiguity; no remaining important findings.
+- Android **0.10.0 / code13**, APK **116617834 bytes**, SHA256 `ad628cae035e69e83066ea6ca0023ae231690e149c443128f2629a11d92c5370`.
+- Build succeeded; credential/private-data archive scan and shader check passed. Bundled glossary text located inside the APK resources.
+- Update installation succeeded, four checked private-file hashes preserved, version verified and cold launch reached **[FP2] Ready**. This is startup validation, not a real speech trial.
+- Explicit live synthetic comparison: first baseline request **HTTP 502**, zero completed translations. No demonstrated translation-quality or latency gain, and no PSC/IELTS level certification. Desktop local matching timing is not an end-to-end or Quest benchmark.
+
+[Full glossary](Meeting-Terminology.zh-CN.md) · [Validation and limits](Terminology-Validation.md) · [Machine-readable evidence](terminology-validation.json).
+
+No new UI render, human study, ASR trial or two-real-headset acceptance. Existing v0.9 screenshots remain current. Keep existing campus/VPN access for online speech services.
+
+---
+
 # v0.9.0 simpler first use — December 10, 2026
 
 Preparation now guides microphone permission and real short-phrase recognition/translation in an isolated session. A/X read saved records continuously across pages/turns. X opens a single correction choice with rerecord, system input, computer input and optional VR keys. Existing review, storage and report handoff remain intact.
