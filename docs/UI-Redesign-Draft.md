@@ -1,6 +1,6 @@
 # v0.6 UI redesign — implementation draft
 
-> Historical feature notes / 历史说明：v0.6 的当前页面、按键和电脑入口请以 [使用指南](UI-Guide.zh-CN.md)及[完整截图](Screenshots.md)为准。此前许可证阻塞已解除，旧设计草图不代表当前界面。
+> Historical feature notes / 历史说明：v0.7 的当前页面、按键和电脑入口请以 [使用指南](UI-Guide.zh-CN.md)及[完整截图](Screenshots.md)为准。此前许可证阻塞已解除，旧设计草图不代表当前界面。
 
 Status (2026-12-10): code implemented and offline-compiled; Unity execution blocked by `No valid Unity Editor license found` (exit198), including after normal Unity Hub startup. **Not a released or installed APK.** Main/release v0.5.0 remains the last verified build.
 

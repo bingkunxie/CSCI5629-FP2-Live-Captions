@@ -90,14 +90,17 @@ public class WorkflowInteractionTests
         Choose(1);Assert.That(UIString("workflowHeading"),Is.EqualTo("会议设置"));Assert.That(Get("toolsOpen"),Is.True);
         Assert.That(((Component)Get("captionText")).gameObject.activeSelf,Is.False);
     }
-    [Test]public void SettingsUseGroupsAndBackReturnsToHomeWithoutStarting()
+    [Test]public void SettingsCategoriesAreDirectAndBackReturnsToSettingsThenMeeting()
     {
-        Call("OpenWorkflowSettings");Choose(4);Assert.That(Get("settingsPage"),Is.EqualTo(1));Choose(4);Assert.That(Get("settingsPage"),Is.EqualTo(2));
-        Call("ToggleDirection");Assert.That(Get("toolsOpen"),Is.False);Assert.That(Flow.phase,Is.EqualTo("preparing"));Assert.That(Home,Is.True);
+        Call("OpenWorkflowSettings");Assert.That(Get("settingsPage"),Is.EqualTo(-1));Choose(5);Assert.That(Get("settingsPage"),Is.EqualTo(3));
+        Assert.That(((Action[])UI.GetType().GetField("workflowActions",Flags).GetValue(UI)).Length,Is.EqualTo(3));
+        Call("ToggleDirection");Assert.That(Get("settingsPage"),Is.EqualTo(-1));Assert.That(Get("toolsOpen"),Is.True);
+        Choose(3);Assert.That(Get("settingsPage"),Is.EqualTo(0));Choose(3);Assert.That(Get("settingsPage"),Is.EqualTo(-1));
+        Call("ToggleDirection");Assert.That(Get("toolsOpen"),Is.False);Assert.That(Flow.phase,Is.EqualTo("preparing"));
     }
     [Test]public void LanguageChangesOnlyThroughItsSettingsRowAndPreservesTitle()
     {
-        Flow.title="Do not translate";Call("OpenWorkflowSettings");Choose(1);
+        Flow.title="Do not translate";Call("OpenWorkflowSettings");Choose(0);
         Assert.That(Get("direction"),Is.EqualTo(TranslationDirection.EnglishToMandarin));Assert.That(Flow.title,Is.EqualTo("Do not translate"));
         Assert.That(UIString("workflowHeading"),Is.EqualTo("Meeting settings"));
     }
@@ -165,6 +168,36 @@ public class WorkflowInteractionTests
         string before=Flow.id;Call("OpenCompanionHelp");Assert.That(UIString("workflowHeading"),Is.EqualTo("电脑会议助手"));
         Call("ToggleDirection");Assert.That(Flow.id,Is.EqualTo(before));Assert.That(Flow.phase,Is.EqualTo("preparing"));
         Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
+    }
+    [Test]public void ReportSaveIsScopedDurableAndRepeatedClickDoesNotDuplicate()
+    {
+        Call("RequestWorkflow","start",null);string id=Flow.id;
+        var book=(ConversationNotebook)Get("notebook");book.Add(new ConversationEntry{Id="mine",MeetingId=id,Source="Only current meeting",Translation="当前"});
+        book.Add(new ConversationEntry{Id="old",MeetingId="old",Source="Excluded meeting",Translation="旧"});Call("RequestWorkflow","end",null);
+        Call("ToggleVoice");Assert.That(Call("ReadReportTransferState"),Is.EqualTo("waiting"));Call("RequestReportTransfer");
+        string request=Directory.GetFiles(Path.Combine(folder,"ReportRequests"),"*.json")[0];
+        string text=File.ReadAllText(request);Assert.That(text,Does.Contain(id));Assert.That(Directory.GetFiles(Path.Combine(folder,"NotebookExports")).Length,Is.EqualTo(1));
+        Assert.That(File.ReadAllText(Directory.GetFiles(Path.Combine(folder,"NotebookExports"))[0]),Does.Contain("Only current meeting").And.Not.Contain("Excluded meeting"));
+        Call("RequestWorkflow","new",null);Assert.That(File.ReadAllText(request),Is.EqualTo(text));Assert.That(Call("ReadReportTransferState"),Is.EqualTo("none"));
+    }
+    [Test]public void ComputerSavedRequiresMatchingReceiptAndSurvivesReload()
+    {
+        Call("RequestReportTransfer");string request=Directory.GetFiles(Path.Combine(folder,"ReportRequests"),"*.json")[0];string text=File.ReadAllText(request);
+        string receipt=Path.Combine(folder,"ReportReceipts",Path.GetFileName(request));Directory.CreateDirectory(Path.GetDirectoryName(receipt));
+        File.WriteAllText(receipt,"{\"version\":1,\"id\":\"stale\",\"state\":\"saved\"}");Assert.That(Call("ReadReportTransferState"),Is.EqualTo("waiting"));
+        // Use the actual snapshot identity and digest, not merely a saved flag.
+        var receiptType=type.GetNestedType("ReportTransfer",BindingFlags.NonPublic);var data=JsonUtility.FromJson(text,receiptType);receiptType.GetField("state").SetValue(data,"saved");File.WriteAllText(receipt,JsonUtility.ToJson(data));Assert.That(Call("ReadReportTransferState"),Is.EqualTo("saved"));
+        Set("workflow",JsonUtility.FromJson<MeetingContext>(File.ReadAllText(Path.Combine(folder,"meeting-workflow.json"))));Assert.That(Call("ReadReportTransferState"),Is.EqualTo("saved"));
+    }
+    [Test]public async Task ReportSaveCannotPublishAnUnconfirmedDraft()
+    {
+        Call("RequestWorkflow","start",null);var session=(CaptionSession)Get("session");session.BeginCapture();await session.SubmitAsync(new byte[]{1},true);
+        Call("RequestReportTransfer");Assert.That(Directory.Exists(Path.Combine(folder,"ReportRequests")),Is.False);Assert.That(session.HasRecoverableDraft,Is.True);
+    }
+    [Test]public void ComfortAndHelpReturnToCommonSettingsWithoutExtraCategoryCycling()
+    {
+        Call("InitializeExperience");Call("CloseGuide");Call("OpenWorkflowSettings");Choose(2);Choose(5);Assert.That(Get("settingsPage"),Is.EqualTo(-1));
+        Choose(5);Choose(1);Choose(0);Assert.That(Get("settingsPage"),Is.EqualTo(-1));Assert.That(Get("toolsOpen"),Is.True);
     }
     [Test]public void TitleEditorIsAnExplicitPreparationStepAndReturnsHome()
     {

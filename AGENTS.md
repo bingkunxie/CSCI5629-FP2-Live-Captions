@@ -9,3 +9,7 @@ User requirement (2026-11-12): headset UI follows the participant's selected **s
 - Keep button letters, participant identifiers, protocol values and keyboard character keys stable.
 - Use a CJK-capable font for Chinese UI and run the UI language integration tests for changes to language behavior.
 - System-owned dialogs/keyboard language is controlled by Quest OS settings.
+
+# Product design goal
+
+User requirement (2026-12-10): every subsequent change and review must prioritize simplicity, fewer redundant controls and unified functions. Favor direct navigation, common controls first, one clear path per task, and truthful save/transfer status. Keep stable translation and high-quality meeting records central; avoid adding competing pages or duplicate entry points without need.
