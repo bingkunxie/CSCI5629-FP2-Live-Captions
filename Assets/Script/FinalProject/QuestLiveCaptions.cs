@@ -64,6 +64,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         InitializePair();
         InitializeMeeting();
         InitializeWorkflow();
+        InitializeExperience();
         ShowDirection();
         statusText.text = L("Ready to configure");
         UpdateHint();
@@ -72,10 +73,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     private IEnumerator Start()
     {
-#if UNITY_ANDROID && !UNITY_EDITOR
-        if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
-            UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
-#elif UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
         yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);
 #endif
         yield return null;
@@ -147,7 +145,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             if(workflow!=null){ShowWorkflowHome();return;}
         }
         if(session!=null && session.HasRecoverableDraft)return;
-        CancelCurrentTurn();
+        if(!changePreference)CancelCurrentTurn();else{ReleasePairTurn();voice?.Cancel();session?.Cancel();}
         if (session != null) { session.Changed -= RefreshView; session.Dispose(); session = null; }
         direction = direction == TranslationDirection.MandarinToEnglish ? TranslationDirection.EnglishToMandarin : TranslationDirection.MandarinToEnglish;
         latestCaption=latestRemoteRecord==null?"":TargetLanguageCode==latestRemoteRecord.sourceLanguage?latestRemoteRecord.source:latestRemoteRecord.translation;
@@ -217,6 +215,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     {
         Debug.Log("[FP2] Trigger begin state=" + (session == null ? "Unconfigured" : session.State.ToString()));
         if (!isActiveAndEnabled) return;
+        if(GuideBeginRecording())return;
         if (meetingUI != null && meetingUI.TryConsumeTrigger()) return;
         if (toolsOpen || historyOpen || pendingPairAction!=null || pendingRecord!=null) return;
         if(workflow!=null && (workflow.phase!="live" || (pairRequired&&!workflowOnline))) {DrawWorkflowView();return;}
@@ -250,6 +249,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     [ContextMenu("Stop Listening")]
     public void StopListening()
     {
+        if(GuideStopRecording())return;
         StopPairTrigger();
         if (recording == null || session == null) return;
         captureEnded = Stopwatch.GetTimestamp();
@@ -350,9 +350,11 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             if (!session.WasReviewed) StartCoroutine(LogCaptionFrame(captureEnded, session.TranscriptionSeconds, session.TranslationSeconds));
             if (voice != null) _ = voice.PresentAsync(session.Caption, TargetLanguageCode);
         }
+        float readingScale=new[]{1f,1.12f,1.25f}[experience.textSize];
+        captionText.fontSize=(session.State==CaptionState.Reviewing?30:34)*readingScale;captionText.lineSpacing=4;
         if (session.State == CaptionState.Reviewing)
         {
-            captionText.text = L("Heard\n") + session.DraftTranscript + L("\n\nTranslation\n") + session.DraftCaption;
+            captionText.text = L("Heard\n") + session.DraftTranscript + L("\nTranslation\n") + session.DraftCaption;
             page = 1; captionText.pageToDisplay = 1;
             captionText.ForceMeshUpdate();
             statusText.text = L(audioQuality) + L("  |  Check each speaker separately.");
@@ -403,6 +405,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             if(session!=null && session.State==CaptionState.Reviewing)hintText.text=W("B confirm & save  ·  X edit original  ·  A next page\nLeft trigger discard  ·  Right trigger record again","B 确认并保存  ·  X 修改原文  ·  A 翻页\n左扳机放弃  ·  右扳机重新录音");
             else if(session!=null && session.CanRevise)hintText.text=W("B retry translation  ·  X edit original\nOriginal retained  ·  Left trigger discard","B 重试翻译  ·  X 修改原文\n原文已保留  ·  左扳机放弃");
             else hintText.text=W("Hold right trigger to speak; release to translate.\nY / right grip: meeting home","按住右扳机说话，松开翻译。\nY／右握把：会议首页")+(pages>1?W("   ·   A next / X previous","   ·   A 下一页／X 上一页"):"");
+            if(pages>1)hintText.text+=W("   ·   Page ","   ·   正文 ")+page+"/"+pages;
             return;
         }
         if (toolsOpen || historyOpen) return;
@@ -419,7 +422,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             L("B: voice   |   Y: language   |   X: height   |   A: next page") + (pages > 1 ? " (" + page + "/" + pages + ")" : "") + (workflow==null?L("\nLEFT grip: camera gestures   |   RIGHT grip: tools / notebook"):W("\nRIGHT grip: meeting home   |   LEFT grip: camera gestures","\n右握把：会议首页   |   左握把：摄像头手势"));
     }
 
-    private void OnApplicationPause(bool paused) { if (paused) { meetingUI?.CloseEditor(); InterruptPairTurn(); } }
+    private void OnApplicationPause(bool paused) { if (paused) { guideHolding=false;meetingUI?.CloseEditor(); InterruptPairTurn(); } }
     private void OnDisable() { if (meetingUI != null) meetingUI.enabled=false; InterruptPairTurn(); toolsAction?.Disable(); AudioSettings.OnAudioConfigurationChanged -= AudioRouteChanged; }
     private void OnEnable() { if (meetingUI != null) meetingUI.enabled=true; toolsAction?.Enable(); AudioSettings.OnAudioConfigurationChanged += AudioRouteChanged; }
     private void AudioRouteChanged(bool deviceChanged)

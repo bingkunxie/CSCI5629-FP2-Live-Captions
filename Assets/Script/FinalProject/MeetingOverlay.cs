@@ -115,7 +115,7 @@ public sealed partial class MeetingOverlay : MonoBehaviour
             button.label.text=ReactionName(kind);button.label.fontSize=20;
             button.label.rectTransform.anchoredPosition=new Vector2(0,-70);button.label.rectTransform.sizeDelta=new Vector2(195,30);
         }
-        gestureButton=Button(palette,"Gesture shortcut","Thumbs-up shortcut: ON",new Vector2(0,-122),new Vector2(510,35),
+        gestureButton=Button(palette,"Gesture shortcut","Thumbs-up shortcut: ON",new Vector2(0,-122),new Vector2(650,42),
             ()=>{GestureShortcut=!GestureShortcut;RefreshLanguage();});
         palette.gameObject.SetActive(false);
         BuildEditor();

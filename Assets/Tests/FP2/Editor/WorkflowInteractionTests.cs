@@ -90,7 +90,7 @@ public class WorkflowInteractionTests
         Choose(1);Assert.That(UIString("workflowHeading"),Is.EqualTo("会议设置"));Assert.That(Get("toolsOpen"),Is.True);
         Assert.That(((Component)Get("captionText")).gameObject.activeSelf,Is.False);
     }
-    [Test]public void SettingsUseThreeGroupsAndBackReturnsToHomeWithoutStarting()
+    [Test]public void SettingsUseGroupsAndBackReturnsToHomeWithoutStarting()
     {
         Call("OpenWorkflowSettings");Choose(4);Assert.That(Get("settingsPage"),Is.EqualTo(1));Choose(4);Assert.That(Get("settingsPage"),Is.EqualTo(2));
         Call("ToggleDirection");Assert.That(Get("toolsOpen"),Is.False);Assert.That(Flow.phase,Is.EqualTo("preparing"));Assert.That(Home,Is.True);
@@ -132,6 +132,39 @@ public class WorkflowInteractionTests
         ((ConversationNotebook)Get("notebook")).Add(new ConversationEntry{Id="long",MeetingId=Flow.id,Source=body,Translation="长文本"});
         Call("OpenWorkflowHistory",false);Choose(3);int page=(int)UI.GetType().GetProperty("ContentPage").GetValue(UI);
         Assert.That(page,Is.GreaterThan(1));Call("DrawWorkflowView");Assert.That((int)UI.GetType().GetProperty("ContentPage").GetValue(UI),Is.EqualTo(page));
+    }
+    [Test]public void ReactionArtworkAlwaysHasItsRequiredCanvasRenderer()
+    {
+        var go=new GameObject("Reaction renderer regression",typeof(RectTransform));
+        try{go.AddComponent(type.Assembly.GetType("ReactionGraphic"));Assert.That(go.GetComponent<CanvasRenderer>(),Is.Not.Null);}
+        finally{UnityEngine.Object.DestroyImmediate(go);}
+    }
+    [Test]public void FirstUsePracticeNeverCapturesAudioOrWritesMeetingRecords()
+    {
+        Call("InitializeExperience");Assert.That(Get("guideOpen"),Is.True);Call("ToggleVoice");Assert.That(Get("guideStep"),Is.EqualTo(1));
+        Call("BeginListening");Assert.That(Get("guideHolding"),Is.True);Assert.That(Get("recording"),Is.Null);Assert.That(((CaptionSession)Get("session")).State,Is.EqualTo(CaptionState.Ready));
+        Call("StopListening");Assert.That(Get("guideStep"),Is.EqualTo(2));Call("ToggleVoice");Assert.That(Get("guideStep"),Is.EqualTo(3));Call("ToggleVoice");
+        Assert.That(Get("guideOpen"),Is.False);Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
+        Assert.That(File.ReadAllText(Path.Combine(folder,"ui-preferences.json")),Does.Contain("\"guideCompleted\":true"));
+    }
+    [Test]public void SkippedGuideStaysDismissedAndCanBeReopened()
+    {
+        Call("InitializeExperience");Call("ToggleDirection");Assert.That(Get("guideOpen"),Is.False);Call("InitializeExperience");Assert.That(Get("guideOpen"),Is.False);
+        Call("OpenGuide");Assert.That(Get("guideOpen"),Is.True);
+    }
+    [Test]public void ComfortPreferencesPersistAndDistanceMaintainsApparentSize()
+    {
+        Call("InitializeExperience");Call("CloseGuide");Call("OpenComfort");var panel=(RectTransform)Get("panel");float before=panel.localScale.x/panel.localPosition.z;
+        Choose(1);Assert.That(panel.localScale.x/panel.localPosition.z,Is.EqualTo(before).Within(.0001));Choose(0);
+        string saved=File.ReadAllText(Path.Combine(folder,"ui-preferences.json"));Assert.That(saved,Does.Contain("\"textSize\":1").And.Contain("\"distance\":2"));
+        Call("InitializeExperience");Assert.That(panel.localScale.x/panel.localPosition.z,Is.EqualTo(before).Within(.0001));
+        Choose(4);Assert.That(panel.localPosition.z,Is.EqualTo(1.5f));
+    }
+    [Test]public void CompanionHelpDoesNotChangeMeetingStageOrRecords()
+    {
+        string before=Flow.id;Call("OpenCompanionHelp");Assert.That(UIString("workflowHeading"),Is.EqualTo("电脑会议助手"));
+        Call("ToggleDirection");Assert.That(Flow.id,Is.EqualTo(before));Assert.That(Flow.phase,Is.EqualTo("preparing"));
+        Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
     }
     [Test]public void TitleEditorIsAnExplicitPreparationStepAndReturnsHome()
     {

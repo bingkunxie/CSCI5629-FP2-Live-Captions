@@ -12,6 +12,8 @@ public sealed partial class MeetingOverlay
     private bool workflowEnabled;
     private string workflowStage="live", pageIdentity="";
     private bool listLayout;
+    private float comfortTextScale=1;
+    public void SetComfort(float scale,bool opaque){comfortTextScale=Mathf.Clamp(scale,1,1.25f);if(workflowPanel!=null)workflowPanel.GetComponent<UnityEngine.UI.Image>().color=new Color(.025f,.075f,.09f,opaque?1:.92f);}
     public int ContentPages { get { workflowDetails.ForceMeshUpdate(); return Math.Max(1,workflowDetails.textInfo.pageCount); } }
     public int ContentPage=>workflowDetails.pageToDisplay;
     public void NextContentPage(){workflowDetails.pageToDisplay=workflowDetails.pageToDisplay%ContentPages+1;}
@@ -69,18 +71,18 @@ public sealed partial class MeetingOverlay
         workflowHeading.text=heading;workflowJourney.text=stages;workflowDetails.text=details;workflowHint.text=navigation;
         workflowDetails.rectTransform.sizeDelta=new Vector2(900,listLayout?70:notice.Length>0?143:225);
         workflowStatus.text=notice;workflowStatus.gameObject.SetActive(!listLayout && notice.Length>0);
-        workflowDetails.fontSize=listLayout?23:27;workflowHeading.fontSize=34;
+        workflowDetails.fontSize=(listLayout?23:27)*comfortTextScale;workflowHeading.fontSize=34;
         workflowHeading.overflowMode=TextOverflowModes.Ellipsis;
         workflowJourney.overflowMode=TextOverflowModes.Ellipsis;
         workflowHint.fontSize=20;
-        workflowDetails.ForceMeshUpdate();
+        workflowDetails.ForceMeshUpdate(true);
         if(layout=="home" && identity!=null && identity.StartsWith("history-"))workflowHint.text+=chinese?"  ·  正文 "+workflowDetails.pageToDisplay+"/"+ContentPages:"  ·  Text "+workflowDetails.pageToDisplay+"/"+ContentPages;
         for(int i=0;i<workflowChoices.Count;i++)
         {
             var c=workflowChoices[i];c.rect.gameObject.SetActive(i<labels.Length);
             Vector2 size=listLayout?new Vector2(900,54):i==0?new Vector2(900,68):new Vector2(438,58);
             c.rect.sizeDelta=size;c.rect.anchoredPosition=listLayout?new Vector2(0,-224-i*62):i==0?new Vector2(0,-389):new Vector2((i-1)%2==0?-231:231,-475-(i-1)/2*72);
-            c.label.rectTransform.sizeDelta=size-new Vector2(36,8);c.label.fontSize=listLayout?23:25;
+            c.label.rectTransform.sizeDelta=size-new Vector2(36,8);c.label.fontSize=(listLayout?23:25)*Mathf.Min(comfortTextScale,1.12f);
             c.label.alignment=listLayout?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.Center;
             c.label.overflowMode=TextOverflowModes.Ellipsis;
             if(i<labels.Length)c.label.text=labels[i];

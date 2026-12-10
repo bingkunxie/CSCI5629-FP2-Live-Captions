@@ -1,3 +1,20 @@
+# v0.6.0 guided meetings — December 10, 2026
+
+Simplified meeting pages, contextual controls/status, microphone-free first-use practice, persistent reading preferences, and one USB computer companion are implemented. Reaction artwork now explicitly requires its CanvasRenderer dependency, fixing missing icons. [Guide](UI-Guide.zh-CN.md) · [All UI screenshots](Screenshots.md).
+
+- **116/116 Unity EditMode tests passed**, zero failures (`experience-tests-final.xml`).
+- **47/47 Python tests passed**, including companion HTTP/origin checks, Unicode/length validation and report handling.
+- Actual Quest USB probe passed: title/source transport, length rejection, report retrieval/copy; original configuration and notebook hashes unchanged. Probe-only data removed.
+- Actual browser UI with synthetic data passed loading/editing/sending, explicit pending-headset-confirmation feedback, report list/copy and language switching.
+- Android **0.6.0 / code 8** built, APK **124125116 bytes**, SHA256 `90eefa6e7095aa37ae6ab00bb5e663ce9fb315d271a56d058d3aee383a60d16a`. Decompressed credential/private-data scan and obsolete-shader check passed.
+- Installed with `adb install -r`; original private data hashes matched immediately before/after installation. A verified cold launch logged **[FP2] Ready. Route=USB / laptop VPN relay** at device time 10:23:53.541. This verifies startup, not physical controller or speech acceptance.
+- All 35 screenshots are actual-code Editor/browser captures with synthetic data, not headset photographs. Floating overlays are framed separately to show their complete contents.
+- No new human comfort evaluation, two-real-headset trial or campus speech-quality requests. Previous historical evidence below remains historical. Preferences improve configurability; subjective comfort is not yet measured.
+
+[Machine-readable evidence](experience-validation-2026-12-10.json). First-use practice does not write meeting notes or access the microphone/network. The computer tool checks configuration presence, not speech-service availability. Draft/record/replay limits remain as documented in the guide.
+
+---
+
 # v0.5.0 meeting workflow — December 8, 2026
 
 Prepare → Converse → Review is implemented across the application and paired relay. [Workflow guide](Meeting-Workflow.md) · [中文使用说明](Meeting-Workflow.zh-CN.md).

@@ -83,3 +83,6 @@ meeting-agenda.workflow.tmp
 MeetingSessions/
 
 UnsentMeetingRecords/
+
+# Local first-use / comfort preferences
+ui-preferences.json*

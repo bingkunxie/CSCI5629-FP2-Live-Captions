@@ -5,7 +5,7 @@ using UnityEngine;
 // Explicit, temporary correction draft for the optional USB laptop editor.
 public sealed partial class QuestLiveCaptions
 {
-    [Serializable] private sealed class SourceEdit { public string id, source; }
+    [Serializable] private sealed class SourceEdit { public string id, source; public string kind="source"; public int maxLength=8000; }
     private string sourceEditId="";
     private float nextSourceEditPoll;
     private string SourceDraftPath=>Path.Combine(ConfigurationDirectory,"caption-source-draft.json");
