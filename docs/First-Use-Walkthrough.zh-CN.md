@@ -1,84 +1,84 @@
-> v0.11.1 更新　松开右扳机后，识别出的原文从第一页显示。翻译中按 X 可暂停并修改，按 Y 返回保留原文，按 B 可在中断后重试。译文完成后再核对。关闭记录时，确认只用于本轮交流。空记录页按 B 或 Y 返回。下方截图沿用 v0.9，最新提示和测试见[五轮验证报告](Final-Checks.zh-CN.md)。
+> v0.11.1 更新　松开右扳机后，识别出的原文从第一页显示。翻译中按 X 可暂停并修改，按 Y 返回保留原文，按 B 可在中断后重试。译文完成后再核对。关闭记录时，确认只用于本轮交流。空记录页按 B 或 Y 返回。[最新会议流程图册](Screenshots.md)已更新至 v0.11.2，最新测试见[第二组五轮验证](Second-Checks.zh-CN.md)。
 
 # 第一次使用：从戴上头显到拿到会议报告
 
-适用版本：v0.9.0，2026-12-10。主线是 **准备 → 说话 → 核对 → 保存 → 回顾 → 电脑报告**。
+适用版本：v0.11.2，2026-12-12。主线是 **准备 → 说话 → 核对 → 保存 → 回顾 → 电脑报告**。
 
 本文按当前程序完整走查。头显图片为实际 Unity 界面使用示例数据渲染；电脑图片为实际网页使用合成设备/记录截图。它们说明界面和状态，不代表新增的真人佩戴、双头显或校园语音测试。示例中 A/B 记录是演示数据，单头显不会自动得到另一位参与者的远端记录。
 
 ## 0. 第一次拿到程序：先准备环境
 
-安装 [v0.9.0 APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.9.0-first-use)。首次部署还需要授权的课程语音配置、校园网络或相应 VPN 路由；USB 方式需要运行原有语音中继。具体部署见 [Run Guide](Run-Guide.md)。电脑助手不会自行启动语音中继。
+安装 [v0.11.2 APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.11.2-second-pass)。首次部署还需要授权的课程语音配置、校园网络或相应 VPN 路由；USB 方式需要运行原有语音中继。具体部署见 [Run Guide](Run-Guide.md)。电脑助手不会自行启动语音中继。
 
-需要电脑编辑或会后取报告时，从 [v0.8.0 发布页](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.8.0-reading-hierarchy) 取得未改动的电脑工具包，准备 Python 3.10+ 和 ADB，USB 连接头显并允许调试，双击 `START-MEETING-COMPANION.cmd`。电脑默认打开 `http://127.0.0.1:8768`。连接检查能确认设备、配置和 USB 转发；“配置已存在”不代表真实语音服务已测试成功。
+需要电脑编辑或会后取报告时，从 [v0.11.2 发布页](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.11.2-second-pass) 下载电脑工具包 FP2-Meeting-Tools-v0.11.2.zip，准备 Python 3.10+ 和 ADB，USB 连接头显并允许调试，双击 `START-MEETING-COMPANION.cmd`。电脑默认打开 `http://127.0.0.1:8768`。连接检查能确认设备、配置和 USB 转发；“配置已存在”不代表真实语音服务已测试成功。
 
-![电脑连接检查](images/v0.9/32-computer-connection-zh.png)
+![电脑连接检查](images/v0.11.2/23-computer-connection-zh.png)
 
 ## 1. 打开应用，完成一分钟练习
 
 首次启动显示欢迎页，选择“开始练习”。按住右扳机，再松开；查看示例原文和译文，按 B 确认示例，然后开始使用。练习不录音、不联网，也不写入会议记录。可以跳过，之后从“会议设置 → 帮助与电脑”重新打开。
 
-![首次欢迎](images/v0.9/12-guide-welcome-zh.png)
-![按住再松开](images/v0.9/13-guide-record-zh.png)
-![核对示例](images/v0.9/15-guide-review-zh.png)
+![首次欢迎](images/v0.11.2/01-guide-welcome-zh.png)
+![按住再松开](images/v0.11.2/02-guide-record-zh.png)
+![核对示例](images/v0.11.2/04-guide-review-zh.png)
 
 ## 2. 准备会议，只处理必要设置
 
 首页有“检查并开始”“会议设置”“历史记录”；本次试译已核对通过后，主按钮变为“开始会议”。确认语言方向和会议记录是否开启。需要时进入会议设置选择“我说的语言”，界面语言随它切换；阅读舒适度可调整文字、距离、高度和背景。会议名称与纲要是可选项，不必先填写才能使用。
 
-![会议准备](images/v0.9/01-prepare-zh.png)
-![常用设置](images/v0.9/03-settings-zh.png)
-![阅读舒适度](images/v0.9/17-comfort-zh.png)
+![会议准备](images/v0.11.2/08-prepare-zh.png)
+![常用设置](images/v0.11.2/11-settings-zh.png)
+![阅读舒适度](images/v0.11.2/16-comfort-zh.png)
 
 ## 3. 开始会议，说第一句话
 
 先选择“检查并开始”，按提示允许麦克风，选择“试说一句”，按住右扳机说短句、松开。核对试译后按 B 完成检查，再开始会议。试译不保存、不发给对方；可用 X 重新试说。点击可见取消/返回按钮优先执行按钮，不启动录音。也可明确选择“跳过检查并开始”，这不会标记检查通过。
 
-![会前检查](images/v0.9/45-readiness-zh.png)
-![核对试译](images/v0.9/47-readiness-review-zh.png)
-![本次检查通过](images/v0.9/48-readiness-passed-zh.png)
+![会前检查](images/v0.11.2/25-readiness-zh.png)
+![核对试译](images/v0.11.2/27-readiness-review-zh.png)
+![本次检查通过](images/v0.11.2/31-readiness-passed-zh.png)
 
-进入会中交流后，按住右扳机说一句话，松开后等待识别和翻译；首次正式录音需要允许系统麦克风权限。每轮最长 15 秒，当前是松开后处理，并非边说边出字。例：“我们周五完成评估。”
+进入会中交流后，按住右扳机说一句话，松开后等待识别和翻译；若跳过试译且尚未授权，请按提示允许使用麦克风。每轮最长 15 秒，当前是松开后处理，并非边说边出字。例：“我们周五完成评估。”
 
-![会中首页](images/v0.9/22-live-home-zh.png)
+![会中首页](images/v0.11.2/54-live-home-zh.png)
 
 ## 4. 核对原文与译文，再确认保存
 
 看到“待核对 · 尚未保存”时，内容仍是草稿。核对原文和译文，按 **B 确认并保存**。长内容用 A 翻页；识别不对按 X 打开纠错方式，选择重新说一句、系统输入或电脑输入；头显键盘为可选项。修改后重新翻译并再次核对；左扳机放弃本轮，右扳机可重新录音。未确认草稿不能当作已保存记录。
 
-![核对译文](images/v0.9/06-review-draft-zh.png)
+![核对译文](images/v0.11.2/37-review-draft-zh.png)
 
 ## 5. 继续交流，看清保存状态
 
 确认后主要阅读区突出译文，继续下一轮发言。会议记录开启时，成功保存的发言进入本机记录；远端同步另有状态，不能把本机保存当作对方已经收到。双头显模式需预先配置两台设备和配对中继，参见 [双头显设置](Two-Quest-Session.md)。
 
-![会中字幕](images/v0.9/07-live-captions-zh.png)
+![会中字幕](images/v0.11.2/40-live-captions-zh.png)
 
 ## 6. 需要时回看，不必结束会议
 
 按 Y 或右握把回会议首页，进入本场记录。A 向后阅读、X 向前阅读；长记录先翻正文，边界自动接到下一条或上一条的末页。B 保存／导出，Y 返回，不再先移动菜单焦点。屏幕按钮使用同样的职责。看完返回会议首页继续交流。会前的“历史记录”可以查看已有保存内容；当前尚不是按会议卡片组织的历史库。
 
-![会议记录](images/v0.9/08-records-zh.png)
+![会议记录](images/v0.11.2/63-records-zh.png)
 
 ## 7. 结束会议，确认后进入回顾
 
 从会议首页结束会议。确认页默认选中“继续会议”，需要明确选择结束。随后回顾页显示本场已保存发言数量，并提供“保存报告到电脑”“阅读本场记录”“查看会议纲要”“准备下一场会议”。
 
-![结束确认](images/v0.9/25-end-confirm-zh.png)
-![会后回顾](images/v0.9/09-meeting-complete-zh.png)
+![结束确认](images/v0.11.2/69-end-confirm-zh.png)
+![会后回顾](images/v0.11.2/71-meeting-complete-zh.png)
 
 ## 8. 保存报告，等待电脑确认
 
 点击一次“保存报告到电脑”。如果还没有连接电脑，报告先在头显备好；之后接上 USB、授权调试并运行电脑助手即可自动取回。只有电脑完成文件校验和保存并返回匹配回执，头显才显示“已保存到电脑”。待取回请求可跨重启和下一场会议保留。
 
-![报告已在头显备好](images/v0.9/10-export-status-zh.png)
-![电脑确认保存](images/v0.9/37-report-saved-zh.png)
+![报告已在头显备好](images/v0.11.2/72-export-status-zh.png)
+![电脑确认保存](images/v0.11.2/74-report-saved-zh.png)
 
 ## 9. 在电脑打开报告，完成这一场
 
 电脑助手切换到“会议报告”，点击报告链接或“打开保存文件夹”。默认位置是工具包旁的 `NotebookExports`；截图使用自定义演示目录，以自己页面显示的位置为准。报告来自本场已保存原文、译文及纲要，不包含未确认草稿，也不自动生成推测性总结。确认文件后可在头显准备下一场。
 
-![电脑会议报告](images/v0.9/34-computer-reports-zh.png)
+![电脑会议报告](images/v0.11.2/75-computer-reports-zh.png)
 
 ## 遇到问题或需要辅助功能时
 
@@ -91,11 +91,11 @@
 | 需要纲要或朗读 | 纲要是可选会议辅助；译文朗读在设置开启。无需为了完成基本流程先设置这些功能。 |
 | 想重新学习 | 从“会议设置 → 帮助与电脑”重开首次引导；阅读舒适度偏好会保存在本机。 |
 
-![选择纠错方式](images/v0.9/27-source-editor-zh.png)
-![系统输入回退](images/v0.9/51-correction-system-zh.png)
-![电脑中文输入](images/v0.9/52-correction-computer-zh.png)
-![保留原文重试](images/v0.9/11-retry-zh.png)
-![修正后的疑问图标](images/v0.9/24-reactions-zh.png)
+![选择纠错方式](images/v0.11.2/43-source-editor-zh.png)
+![系统输入回退](images/v0.11.2/46-correction-system-zh.png)
+![电脑中文输入](images/v0.11.2/47-correction-computer-zh.png)
+![保留原文重试](images/v0.11.2/53-retry-zh.png)
+![修正后的疑问图标](images/v0.11.2/56-reactions-zh.png)
 
 当前边界：Notebook 最多 500 条；未确认草稿不保证跨重启恢复；已取回报告不是持续备份，之后手动删除电脑文件不会自动补回。离线引导不验证网络和麦克风，新增的会前真实试译负责这一步。本次检查结果不跨应用重启保留，切换语言、暂停或音频设备变化后需要重新检查。
 
