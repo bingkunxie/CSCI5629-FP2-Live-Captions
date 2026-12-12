@@ -1,3 +1,9 @@
+**v0.11.2 · Second five-round workflow review**
+
+Practice follows the selected language and meeting stage. Recording hints and meeting options show available actions. Interaction tools return to Advanced options. Failed history exports retain the original notes and no longer direct users to a missing file.
+
+[Download v0.11.2](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.11.2-second-pass) · [第二组五轮验证报告](docs/Second-Checks.zh-CN.md) · [Evidence](docs/second-ux-checks.json)
+
 **v0.11.1 · Earlier correction and five workflow checks**
 
 Recognized text starts on page one. Press X during translation to cancel the pending request and correct the original. Incomplete results cannot be confirmed. Meeting prompts follow the current recording mode, and empty history offers a clear return path. Streaming is disabled pending a successful gateway check. No online speedup has been measured.

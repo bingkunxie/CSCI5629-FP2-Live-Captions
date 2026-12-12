@@ -455,6 +455,11 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         if(workflow!=null)
         {
             if(toolsOpen || historyOpen)return;
+            if(session!=null && (session.State==CaptionState.Listening || session.State==CaptionState.Transcribing))
+            {
+                hintText.text=W("Left trigger to cancel","左扳机取消");
+                return;
+            }
             if(session!=null && session.State==CaptionState.Reviewing)hintText.text=(notebookEnabled && notebook!=null?W("B confirm & save  ·  X edit original\nLeft trigger discard  ·  Right trigger record again","B 确认并保存  ·  X 修改原文\n左扳机放弃  ·  右扳机重新录音")
                 :W("B confirm  ·  X edit original\nLeft trigger discard  ·  Right trigger record again","B 确认  ·  X 修改原文\n左扳机放弃  ·  右扳机重新录音"))+(pages>1?W("  ·  A next page","  ·  A 翻页"):"");
             else if(session!=null && session.State==CaptionState.Translating)

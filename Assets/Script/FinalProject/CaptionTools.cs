@@ -183,9 +183,9 @@ public sealed partial class QuestLiveCaptions
         hintText.text = L("X: previous turn   |   A: next page / turn   |   B: export\nY or RIGHT grip: return to captions");
     }
 
-    private void ExportNotebook()
+    private bool ExportNotebook()
     {
-        if (notebook == null) { notebookMessage = "Notebook unavailable"; return; }
+        if (notebook == null) { notebookMessage = "Notebook unavailable"; return false; }
         try
         {
             string directory = Path.Combine(ConfigurationDirectory, "NotebookExports");
@@ -193,8 +193,9 @@ public sealed partial class QuestLiveCaptions
             string name = "Conversation-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".md";
             File.WriteAllText(Path.Combine(directory, name), notebook.ToMarkdown(), new UTF8Encoding(false));
             notebookMessage = "Export saved in app files";
+            return true;
         }
-        catch (Exception) { notebookMessage = "Export failed; saved turns retained"; }
-        RefreshModes();
+        catch (Exception) { notebookMessage = "Export failed; saved turns retained"; return false; }
+        finally { RefreshModes(); }
     }
 }

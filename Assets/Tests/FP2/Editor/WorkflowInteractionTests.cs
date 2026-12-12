@@ -332,6 +332,59 @@ public class WorkflowInteractionTests
         Assert.That(Flow.phase,Is.EqualTo("review"));
         Assert.That(UIString("workflowDetails"),Does.Not.Contain("A: 0 / B: 0"));
     }
+    [Test] public void EnglishPracticeDuringMeetingKeepsDirectionAndStage()
+    {
+        Set("direction",TranslationDirection.EnglishToMandarin);Call("ShowDirection");
+        Call("RequestWorkflow","start",null);Call("OpenGuide");Choose(0);
+        Call("BeginListening");Call("StopListening");
+        Assert.That(UIString("workflowDetails"),Does.Contain("Original: We will").And.Contain("Translation: 我们"));
+        Choose(0);Assert.That(UIString("workflowDetails"),Does.Not.Contain("Check and start"));
+        Choose(0);Assert.That(Flow.phase,Is.EqualTo("live"));
+        Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
+    }
+    [Test] public void BusyVoiceHintsNeverOfferAnUnavailableMeetingHome()
+    {
+        Call("RequestWorkflow","start",null);
+        var current=(CaptionSession)Get("session");
+        current.BeginCapture();Call("RefreshView");
+        Assert.That(TextOf(Get("hintText")),Does.Contain("取消").And.Not.Contain("会议首页"));
+        Call("CancelCurrentTurn");
+        Assert.That(current.State,Is.EqualTo(CaptionState.Ready));
+        Call("RefreshView");Assert.That(TextOf(Get("hintText")),Does.Contain("会议首页"));
+    }
+    [Test] public void InteractionToolsReturnOneLevelForButtonAndController()
+    {
+        Call("OpenWorkflowSettings");Choose(4);Choose(3);
+        Assert.That(Get("settingsPage"),Is.EqualTo(2));
+        Call("ToggleDirection");Assert.That(Get("settingsPage"),Is.EqualTo(1));
+        Choose(3);Choose(3);Assert.That(Get("settingsPage"),Is.EqualTo(1));
+        Call("ToggleDirection");Assert.That(Get("settingsPage"),Is.EqualTo(-1));
+    }
+    [Test] public void LiveMeetingOptionsSkipLockedTitleAndUnavailableStorage()
+    {
+        Call("RequestWorkflow","start",null);Call("OpenWorkflowSettings");Choose(3);
+        Assert.That(UIString("workflowJourney"),Does.Contain("会前"));
+        Assert.That(((Action[])UI.GetType().GetField("workflowActions",Flags).GetValue(UI)).Length,Is.EqualTo(3));
+        Choose(1);Assert.That(Get("notebookEnabled"),Is.False);
+        Set("notebook",null);Call("DrawMeetingPreferences");
+        Assert.That(UIString("workflowJourney"),Does.Contain("记录不可用"));
+        Assert.That(((Action[])UI.GetType().GetField("workflowActions",Flags).GetValue(UI)).Length,Is.EqualTo(2));
+        Choose(1);Assert.That(Get("settingsPage"),Is.EqualTo(-1));
+    }
+    [Test] public void FailedHistoryExportNeverInstructsUserToRetrieveMissingFile()
+    {
+        var book=(ConversationNotebook)Get("notebook");
+        book.Add(new ConversationEntry{Id="one",MeetingId=Flow.id,Source="Hello",Translation="你好"});
+        string path=Path.Combine(folder,"NotebookExports");
+        File.WriteAllText(path,"simulated conflict");
+        Call("OpenWorkflowHistory",true);Call("ToggleVoice");
+        Assert.That(UIString("workflowStatus"),Does.Contain("导出失败").And.Not.Contain("取回"));
+        Assert.That(book.Entries.Count,Is.EqualTo(1));
+        File.Delete(path);
+        Call("OpenWorkflowHistory",true);Call("ToggleVoice");
+        Assert.That(UIString("workflowStatus"),Does.Contain("会议报告").And.Contain("取回"));
+        Assert.That(Directory.GetFiles(path).Length,Is.EqualTo(1));
+    }
     private sealed class SlowTrial:ICaptionGateway
     {
         public TaskCompletionSource<string> Translation=new TaskCompletionSource<string>();
