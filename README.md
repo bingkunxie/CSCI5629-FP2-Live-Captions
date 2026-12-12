@@ -1,5 +1,7 @@
 **v0.11.2 · Second five-round workflow review**
 
+[按会议流程查看 79 张截图](docs/Screenshots.md) · [下载离线图册](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/download/v0.11.2-second-pass/FP2-UI-v0.11.2.zip)
+
 Practice follows the selected language and meeting stage. Recording hints and meeting options show available actions. Interaction tools return to Advanced options. Failed history exports retain the original notes and no longer direct users to a missing file.
 
 [Download v0.11.2](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.11.2-second-pass) · [第二组五轮验证报告](docs/Second-Checks.zh-CN.md) · [Evidence](docs/second-ux-checks.json)
@@ -16,7 +18,7 @@ Recognized text starts on page one. Press X during translation to cancel the pen
 
 **Previous: v0.9.0 — simpler first use.** Preparation now offers a real, isolated speech trial before starting; offline practice never claims online readiness. Records use A/X to read continuously across pages and turns. X opens one correction choice: say it again, system input or computer input, with the VR keyboard optional. Trial content is never saved or sent to a partner; corrected translations still require confirmation.
 
-[Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.9.0-first-use) · [使用指南](docs/UI-Guide.zh-CN.md) · [首次使用完整流程](docs/First-Use-Walkthrough.zh-CN.md) · [59 UI screenshots](docs/Screenshots.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Validation](docs/BUILD-STATUS.md).
+[Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.9.0-first-use) · [使用指南](docs/UI-Guide.zh-CN.md) · [首次使用完整流程](docs/First-Use-Walkthrough.zh-CN.md) · [79 UI screenshots](docs/Screenshots.md) · [项目简报](docs/Project-Brief.zh-CN.md) · [Validation](docs/BUILD-STATUS.md).
 
 **Previous: v0.4.0 meeting records** — both speakers' records, source correction/retranslation, and retry without recording again. **A pages; B confirms/retries; X edits during review.** Agenda is collapsed by default. [New workflow and USB Chinese editor](docs/Meeting-Records.md) · [中文项目简报](docs/Project-Brief.zh-CN.md) · [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.4.0-meeting-records).
 
