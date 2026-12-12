@@ -60,8 +60,21 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path=='/draft': self.reply(200,json.dumps(self.server.device.read(),ensure_ascii=False).encode('utf-8'))
             else: self.reply(404)
         except (ValueError,OSError,subprocess.TimeoutExpired): self.reply(409)
+    def reject_post(self):
+        # Windows can reset a connection closed with unread request bytes.
+        # Reject before draining. Never parse or apply the rejected body.
+        self.close_connection = True
+        self.reply(403)
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if 0 < size <= 65536 and not self.headers.get('Transfer-Encoding'):
+                self.connection.settimeout(0.5)
+                self.rfile.read(size)
+        except (OSError, ValueError):
+            pass
+
     def do_POST(self):
-        if not self.permitted() or self.path!='/draft' or self.headers.get('X-Caption-Editor')!='1': self.reply(403);return
+        if not self.permitted() or self.path!='/draft' or self.headers.get('X-Caption-Editor')!='1': self.reject_post();return
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=65536: raise ValueError('Invalid size')

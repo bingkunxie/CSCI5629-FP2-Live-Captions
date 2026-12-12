@@ -111,6 +111,19 @@ namespace FP2.Captions
             }
         }
 
+        public bool PauseForCorrection()
+        {
+            if (disposed || State != CaptionState.Translating || !HasRecoverableDraft) return false;
+            // Invalidate first, even if the transport completes synchronously on cancellation.
+            generation++;
+            var previous = active;
+            active = null;
+            previous?.Cancel();
+            DraftCaption = "";
+            SetState(CaptionState.Error, "Source retained; B retries translation.");
+            return true;
+        }
+
         public bool UpdateDraftSource(string source)
         {
             if(!CanRevise || string.IsNullOrWhiteSpace(source) || source.Trim().Length>8000)return false;

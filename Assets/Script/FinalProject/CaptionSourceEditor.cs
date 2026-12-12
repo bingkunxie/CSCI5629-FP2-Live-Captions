@@ -1,3 +1,4 @@
+using FP2.Captions;
 using System;
 using System.IO;
 using UnityEngine;
@@ -19,10 +20,14 @@ public sealed partial class QuestLiveCaptions
     private void DrawCorrectionChoices()
     {
         if(!correctionChoicesOpen)return;
-        meetingUI.DrawWorkflow(W("Correct original","修改原文"),W("Keep the draft until you choose a replacement","选择替换方式前，保留当前草稿"),
+        meetingUI.DrawWorkflow(W("Correct original","修改原文"),W("Original retained · Y returns without changes","原文已保留 · 按 Y 原样返回"),
             W("Say the sentence again, or edit it.\nAfter translation, confirm again before saving.","可以重新说一句，也可以编辑文字。\n重新翻译后，仍需核对并确认保存。"),
-            new[]{W("Say it again","重新说一句"),W("System input","系统输入"),W("Type on computer","电脑输入"),W("VR keyboard","头显键盘"),W("Back to review","返回核对")},
-            new Action[]{()=>{CloseCorrectionChoices();statusText.text=W("Hold the right trigger to replace this draft. Nothing saved yet.","按住右扳机重新说一句；当前草稿尚未保存。");},()=>OpenCorrectionInput("system"),()=>OpenCorrectionInput("computer"),()=>OpenCorrectionInput("keys"),CloseCorrectionChoices},PageNavigation,"home","correction-choice");
+            new[]{W("Say it again","重新说一句"),W("System input","系统输入"),W("Type on computer","电脑输入"),W("VR keyboard","头显键盘"),session.State==CaptionState.Reviewing?W("Back to review","返回核对"):W("Retry translation","重试翻译")},
+            new Action[]{()=>{CloseCorrectionChoices();statusText.text=W("Hold the right trigger to replace this draft. Nothing saved yet.","按住右扳机重新说一句；当前草稿尚未保存。");},()=>OpenCorrectionInput("system"),()=>OpenCorrectionInput("computer"),()=>OpenCorrectionInput("keys"),()=>{
+                CloseCorrectionChoices();
+                if(session!=null && session.State==CaptionState.Error && session.CanRevise)
+                    RunWithPairTurn(()=>{_ = session.RetryTranslationAsync();});
+            }},PageNavigation,"home","correction-choice");
     }
     private void CloseCorrectionChoices()
     {correctionChoicesOpen=false;meetingUI.HideWorkflow();RefreshView();}

@@ -1,0 +1,50 @@
+{
+  "version": "0.11.1",
+  "versionCode": 15,
+  "install": "Success",
+  "privateDataHashesPreserved": true,
+  "ready": [
+    "12-12 10:59:07.692 I/Unity   ( 4992): [FP2] Ready. Route=USB / laptop VPN relay"
+  ],
+  "crashes": [],
+  "apkBytes": 116621158,
+  "apkSha256": "7114a61cfee3edf2d084915dad1cf69ee95d3fe0bb5bcf2ca0bc06ee34740a00",
+  "time": "2026-12-12T16:59:21.707394+00:00",
+  "runs": [
+    {
+      "round": 1,
+      "unityPassed": 151,
+      "pythonPassed": 59,
+      "start": "2026-12-12 16:33:44Z",
+      "end": "2026-12-12 16:34:14Z"
+    },
+    {
+      "round": 2,
+      "unityPassed": 152,
+      "pythonPassed": 59,
+      "start": "2026-12-12 16:35:08Z",
+      "end": "2026-12-12 16:35:38Z"
+    },
+    {
+      "round": 3,
+      "unityPassed": 153,
+      "pythonPassed": 59,
+      "start": "2026-12-12 16:37:43Z",
+      "end": "2026-12-12 16:38:15Z"
+    },
+    {
+      "round": 4,
+      "unityPassed": 154,
+      "pythonPassed": 59,
+      "start": "2026-12-12 16:39:09Z",
+      "end": "2026-12-12 16:39:42Z"
+    },
+    {
+      "round": 5,
+      "unityPassed": 155,
+      "pythonPassed": 59,
+      "start": "2026-12-12 16:40:53Z",
+      "end": "2026-12-12 16:41:49Z"
+    }
+  ]
+}

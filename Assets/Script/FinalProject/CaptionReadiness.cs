@@ -43,6 +43,7 @@ public sealed partial class QuestLiveCaptions
     private void PrepareSpeechTrial()
     {
         readinessNotice="";
+        readinessPassed=false;
         if(session==null)ConfigureGateway();
         if(gateway==null){readinessNotice=W("Connect USB and configure speech access with the device setup tool, then return here.","请连接 USB，用设备配置工具设置语音服务，然后返回重试。");DrawReadiness();return;}
         if(!MicrophoneAllowed)

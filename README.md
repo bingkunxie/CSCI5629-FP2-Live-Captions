@@ -1,4 +1,10 @@
-**Latest: v0.10.0 — general meeting terminology.** Bundles 215 original Chinese/English meeting terms, preloaded locally. Each translation receives only relevant contextual hints (up to 8 terms / 1536 additional characters); the original utterance and confirmation workflow remain intact. No extra request or UI control is added. This targets consistency, not guaranteed faster translation or language-exam certification.
+**v0.11.1 · Earlier correction and five workflow checks**
+
+Recognized text starts on page one. Press X during translation to cancel the pending request and correct the original. Incomplete results cannot be confirmed. Meeting prompts follow the current recording mode, and empty history offers a clear return path. Streaming is disabled pending a successful gateway check. No online speedup has been measured.
+
+[Download](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.11.1-meeting-flow) · [五轮验证报告](docs/Final-Checks.zh-CN.md) · [Test evidence](docs/final-ux-checks.json)
+
+**Previous: v0.10.0 — general meeting terminology.** Bundles 215 original Chinese/English meeting terms, preloaded locally. Each translation receives only relevant contextual hints (up to 8 terms / 1536 additional characters); the original utterance and confirmation workflow remain intact. No extra request or UI control is added. This targets consistency, not guaranteed faster translation or language-exam certification.
 
 [Release APK](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/tag/v0.10.0-meeting-terminology) · [词库及说明](docs/Meeting-Terminology.zh-CN.md) · [验证与限制](docs/Terminology-Validation.md).
 

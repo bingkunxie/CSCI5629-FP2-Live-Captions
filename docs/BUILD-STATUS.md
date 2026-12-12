@@ -1,3 +1,9 @@
+# v0.11.1 · December 12, 2026
+
+Five sequential full EditMode and Python regression runs passed after fixes. The final run passed 155 Unity and 59 Python tests. Android code 15 installed over code 14 and reached Ready with the checked private files preserved. The streaming probe timed out and the USB relay returned HTTP 502 on a separate ordinary translation request. No online latency improvement has been established.
+
+[Five rounds and limitations](Final-Checks.zh-CN.md) · [Device and test results](final-ux-checks.json)
+
 # v0.10.0 meeting terminology — December 10, 2026
 
 Bundled 215 original reviewed Mandarin/English meeting terms. One-time local preload; longest relevant phrases, English boundaries, at most 8 hints / 1536 additional characters per request. Exact utterance and existing review/records preserved. UI unchanged from v0.9.
