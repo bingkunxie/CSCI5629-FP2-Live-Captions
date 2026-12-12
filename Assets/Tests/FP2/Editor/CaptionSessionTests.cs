@@ -15,6 +15,33 @@ public class CaptionSessionTests
         public Task<string> TranslateAsync(string text, CancellationToken token) => Translate(text, token);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task EarlyCorrectionInvalidatesLateTranslationEvenWithoutAutomaticReview(bool review)
+    {
+        var pending = new TaskCompletionSource<string>();
+        CancellationToken oldToken = default;
+        var gateway = new Gateway { Translate = (text, token) => {oldToken = token; return pending.Task;} };
+        using var session = new CaptionSession(gateway);
+        session.BeginCapture();
+        var first = session.SubmitAsync(new byte[]{1}, review);
+        Assert.That(session.State, Is.EqualTo(CaptionState.Translating));
+        Assert.That(session.DraftTranscript, Is.Not.Empty);
+        Assert.That(session.AcceptDraft(), Is.False);
+        Assert.That(session.PauseForCorrection(), Is.True);
+        Assert.That(oldToken.IsCancellationRequested, Is.True);
+        Assert.That(session.PauseForCorrection(), Is.False);
+        gateway.Translate = (text, token) => Task.FromResult("Friday");
+        await session.RetryTranslationAsync("周五");
+        pending.SetResult("Thursday");
+        await first;
+        Assert.That(session.CaptionRevision, Is.Zero);
+        Assert.That(session.DraftCaption, Is.EqualTo("Friday"));
+        Assert.That(session.AcceptDraft(), Is.True);
+        Assert.That(session.Transcript, Is.EqualTo("周五"));
+        Assert.That(session.CaptionRevision, Is.EqualTo(1));
+    }
+
     [Test]
     public async Task SuccessfulTurnPublishesTranslationAfterTranscribingAndTranslating()
     {

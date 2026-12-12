@@ -280,11 +280,89 @@ public class WorkflowInteractionTests
         Call("ToggleDirection");Assert.That(Home,Is.False);Assert.That(s.DraftTranscript,Is.EqualTo("原文"));
     }
 
+    [Test] public async Task PassedTrialReturnsToStartWithoutAnotherCheckPrompt()
+    {
+        Call("OpenReadiness");Call("CreateReadinessSession",new Gateway());
+        var trial=(CaptionSession)Get("readinessSession");
+        trial.BeginCapture();await trial.SubmitAsync(new byte[]{1},true);
+        Call("ConfirmReadiness");Call("CloseReadiness");
+        Assert.That(UIString("workflowStatus"),Does.Contain("开始会议").And.Not.Contain("短句"));
+        Call("ToggleVoice");Assert.That(Flow.phase,Is.EqualTo("live"));
+    }
+    [Test] public async Task DisabledNotesNeverPromiseToSaveOrWriteOnConfirmation()
+    {
+        Set("notebookEnabled",false);Call("RequestWorkflow","start",null);
+        var current=(CaptionSession)Get("session");current.Changed+=()=>Call("RefreshView");
+        current.BeginCapture();await current.SubmitAsync(new byte[]{1},true);
+        Assert.That(TextOf(Get("hintText")),Does.Not.Contain("确认并保存"));
+        Assert.That(TextOf(Get("statusText")),Does.Contain("不保存到本机"));
+        Call("ToggleVoice");Assert.That(current.CaptionRevision,Is.EqualTo(1));
+        Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
+    }
+    [Test] public async Task InterruptedCorrectionCanResumeFromOriginalWithoutRecording()
+    {
+        Call("RequestWorkflow","start",null);
+        var current=(CaptionSession)Get("session");
+        current.BeginCapture();await current.SubmitAsync(new byte[]{1},true);
+        current.Suspend();Call("OpenSourceCorrection");Choose(4);
+        Assert.That(current.State,Is.EqualTo(CaptionState.Reviewing));
+        Assert.That(current.DraftTranscript,Is.EqualTo("原文"));
+        Assert.That(current.CaptionRevision,Is.Zero);
+        Call("OpenSourceCorrection");Choose(4);
+        Assert.That(current.DraftCaption,Is.EqualTo("Translation"));
+        Assert.That(Get("correctionChoicesOpen"),Is.False);
+    }
+    [Test] public void EmptyHistoryOffersOnlyReturnAndDoesNotExportAnEmptyNotebook()
+    {
+        Call("OpenWorkflowHistory",true);
+        Assert.That(((Action[])UI.GetType().GetField("workflowActions",Flags).GetValue(UI)).Length,Is.EqualTo(1));
+        Call("ToggleVoice");Assert.That(Get("historyOpen"),Is.False);
+        Assert.That(Directory.Exists(Path.Combine(folder,"NotebookExports")),Is.False);
+        Set("notebookEnabled",false);Call("OpenWorkflowHistory",false);
+        Assert.That(UIString("workflowDetails"),Does.Contain("会议选项"));
+        Call("ToggleDirection");Assert.That(Get("historyOpen"),Is.False);
+    }
+    [Test] public void SoloFinishDoesNotImplyAConnectedPartner()
+    {
+        Call("RequestWorkflow","start",null);Call("ShowWorkflowHome");Choose(4);
+        Assert.That(UIString("workflowDetails"),Does.Not.Contain("双方"));
+        Set("pairRequired",true);Call("DrawWorkflowView");
+        Assert.That(UIString("workflowDetails"),Does.Contain("双方"));
+        Set("pairRequired",false);Choose(1);
+        Assert.That(Flow.phase,Is.EqualTo("review"));
+        Assert.That(UIString("workflowDetails"),Does.Not.Contain("A: 0 / B: 0"));
+    }
     private sealed class SlowTrial:ICaptionGateway
     {
         public TaskCompletionSource<string> Translation=new TaskCompletionSource<string>();
         public Task<string> TranscribeAsync(byte[] a,CancellationToken t)=>Task.FromResult("试译原文");
         public Task<string> TranslateAsync(string s,CancellationToken t)=>Translation.Task;
+    }
+    [TestCase(true)][TestCase(false)]
+    public async Task TranslationShowsOriginalFromFirstPageAndXStopsLatePublication(bool chinese)
+    {
+        Set("direction",chinese?TranslationDirection.MandarinToEnglish:TranslationDirection.EnglishToMandarin);
+        var gateway=new SlowTrial();
+        using var current=new CaptionSession(gateway);
+        Set("session",current);
+        Call("RequestWorkflow","start",null);
+        current.Changed+=()=>Call("RefreshView");
+        current.BeginCapture();
+        Set("page",4);
+        var pending=current.SubmitAsync(new byte[]{1},false);
+        Assert.That(Parsed(Get("captionText")),Does.Contain("试译原文"));
+        Assert.That(Get("page"),Is.EqualTo(1));
+        Assert.That(Parsed(Get("hintText")),Does.Contain(chinese?"X 修改原文":"X edit original"));
+        Call("ToggleVoice");
+        Assert.That(current.State,Is.EqualTo(CaptionState.Translating));
+        Call("ToggleHeight");
+        Assert.That(Get("correctionChoicesOpen"),Is.True);
+        Call("CancelCurrentTurn");
+        Assert.That(current.DraftTranscript,Is.EqualTo("试译原文"));
+        gateway.Translation.SetResult("Late");
+        await pending;
+        Assert.That(current.CaptionRevision,Is.Zero);
+        Assert.That(((ConversationNotebook)Get("notebook")).Entries,Is.Empty);
     }
     [Test]public async Task CancelledReadinessIgnoresLateTranslation()
     {

@@ -179,7 +179,7 @@ class CompanionHandler(Handler):
                 self.reply(200,json.dumps(data,ensure_ascii=False).encode())
         except (ValueError,OSError,AttributeError,subprocess.TimeoutExpired):self.reply(409,b'{"error":"Device unavailable or requested content is not ready"}')
     def do_POST(self):
-        if not self.permitted() or self.headers.get('X-Caption-Editor')!='1':self.reply(403);return
+        if not self.permitted() or self.headers.get('X-Caption-Editor')!='1':self.reject_post();return
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=65536:raise ValueError('Invalid size')

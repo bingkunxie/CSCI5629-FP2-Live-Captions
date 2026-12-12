@@ -34,6 +34,9 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     private bool upper;
     private string routeLabel = "Direct UMN HTTPS";
     private long captureEnded;
+    private long submittedAt;
+    private int timingAttempt;
+    private bool measuringCapture;
     private int lastShownRevision;
     private int page = 1;
 
@@ -291,6 +294,9 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             {
                 cleaned.SetData(conditioned.Samples, 0);
                 byte[] wav = WavUtility.FromAudioClip(cleaned, conditioned.Samples.Length);
+                submittedAt = Stopwatch.GetTimestamp();
+                measuringCapture = true;
+                timingAttempt++;
                 _ = session.SubmitAsync(wav, reviewEveryTurn || pairRequired || conditioned.NeedsReview);
             }
             finally { Destroy(cleaned); }
@@ -326,6 +332,9 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     {
         if (HandleWorkflowInput("previous")) return;
         if (HandleToolsInput("previous")) return;
+        if (session != null && meetingUI != null && !meetingUI.EditorVisible &&
+            session.State == CaptionState.Translating)
+            session.PauseForCorrection();
         if(session!=null && session.CanRevise)
         {
             if(meetingUI!=null && !meetingUI.CorrectionOpen)
@@ -351,6 +360,9 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
 
     private void RefreshView()
     {
+        if (session != null && (session.State == CaptionState.Error || session.State == CaptionState.Listening ||
+            (session.State == CaptionState.Ready && !session.HasRecoverableDraft && session.CaptionRevision == lastShownRevision)))
+            measuringCapture = false;
         ApplyCaptionTypography();captionText.richText=false;
         if (session == null) { statusText.text=L(statusText.text); RefreshModes(); return; }
         if (!toolsOpen && !historyOpen && session.State != CaptionState.Reviewing)
@@ -366,7 +378,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             lastShownRevision = session.CaptionRevision;
             page = 1; captionText.pageToDisplay = 1;
             captionText.ForceMeshUpdate();
-            if (!session.WasReviewed) StartCoroutine(LogCaptionFrame(captureEnded, session.TranscriptionSeconds, session.TranslationSeconds));
+            if (!session.WasReviewed) MeasureCaptionFrame(false);
             if (voice != null) _ = voice.PresentAsync(session.Caption, TargetLanguageCode);
         }
         if (session.State == CaptionState.Reviewing)
@@ -375,35 +387,59 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
             page = 1; captionText.pageToDisplay = 1;
             captionText.ForceMeshUpdate();
             statusText.text = L(audioQuality) + L("  |  Check each speaker separately.");
-            StartCoroutine(LogCaptionFrame(captureEnded, session.TranscriptionSeconds, session.TranslationSeconds));
+            MeasureCaptionFrame(false);
         }
         if(session.HasRecoverableDraft && session.State!=CaptionState.Reviewing)
         {
-            captionText.richText=true;captionText.text=ReadingText(session.DraftTranscript,null);
+            captionText.richText = true;
+            captionText.text = ReadingText(session.DraftTranscript, null);
+            page = captionText.pageToDisplay = 1;
+            captionText.ForceMeshUpdate();
+            if (session.State == CaptionState.Translating) MeasureCaptionFrame(true);
             if(session.State==CaptionState.Error)statusText.text += "  |  "+L("Source retained; B retries translation.");
         }
         // A previous caption stays visible but is explicitly identified during the next turn.
-        if (session.CaptionIsPrevious && session.State != CaptionState.Reviewing) statusText.text += L("  |  Previous translation");
+        if (session.CaptionIsPrevious && !session.HasRecoverableDraft) statusText.text += L("  |  Previous translation");
         if(workflow!=null)DrawCaptionStatus();
         UpdateHint();
         RefreshModes();
     }
 
-    private IEnumerator LogCaptionFrame(long ended, double transcriptionSeconds, double translationSeconds)
+    private void MeasureCaptionFrame(bool sourceOnly)
+    {
+        if (!Application.isPlaying || !measuringCapture || captureEnded <= 0) return;
+        StartCoroutine(LogCaptionFrame(session, timingAttempt, sourceOnly));
+    }
+
+    private IEnumerator LogCaptionFrame(CaptionSession owner, int attempt, bool sourceOnly)
     {
         yield return new WaitForEndOfFrame();
-        double elapsed = (Stopwatch.GetTimestamp() - ended) / (double)Stopwatch.Frequency;
-        Debug.Log("[FP2] Caption ready capture_to_caption_frame_s=" + elapsed.ToString("F2") +
-            " stt_s=" + transcriptionSeconds.ToString("F2") + " translation_s=" + translationSeconds.ToString("F2"));
+        if (!measuringCapture || attempt != timingAttempt || owner != session ||
+            !captionText.isActiveAndEnabled || toolsOpen || historyOpen ||
+            (meetingUI != null && (meetingUI.WorkflowVisible || meetingUI.EditorVisible))) yield break;
+        double elapsed = (Stopwatch.GetTimestamp() - captureEnded) / (double)Stopwatch.Frequency;
+        if (sourceOnly)
+        {
+            // A same-frame completion never presented a separate original-only frame.
+            if (owner.State == CaptionState.Translating)
+                Debug.Log($"[FP2] attempt={attempt} capture_to_original_frame_s={elapsed:F3}");
+            yield break;
+        }
+        if (owner.State != CaptionState.Reviewing && owner.State != CaptionState.Ready) yield break;
+        measuringCapture = false;
+        double prep = (submittedAt - captureEnded) / (double)Stopwatch.Frequency;
+        Debug.Log($"[FP2] Caption ready capture_to_caption_frame_s={elapsed:F3} stt_s={owner.TranscriptionSeconds:F3} translation_s={owner.TranslationSeconds:F3} audio_prep_s={prep:F3} attempt={attempt}");
     }
 
     private void DrawCaptionStatus()
     {
         if(session==null || toolsOpen || historyOpen)return;
-        if(session.State==CaptionState.Reviewing)statusText.text=W("Review before saving","待核对 · 尚未保存");
+        if(session.State==CaptionState.Reviewing)
+            statusText.text=notebookEnabled && notebook!=null ? W("Review before saving","待核对 · 尚未保存")
+                : W("Review · no local recording","待核对 · 不保存到本机");
         else if(session.State==CaptionState.Error && session.HasRecoverableDraft)statusText.text=L(session.Status)+W("\nOriginal retained. B retries translation.","\n原文已保留；按 B 重试翻译。");
         else if(session.State==CaptionState.Transcribing)statusText.text=W("Recognizing speech… Please wait.","正在识别语音，请稍候。");
-        else if(session.State==CaptionState.Translating)statusText.text=W("Translating… Please wait.","正在翻译，请稍候。");
+        else if(session.State==CaptionState.Translating)statusText.text=W("Translating… Draft only","正在翻译 · 尚未保存");
         else if(session.State==CaptionState.Listening)statusText.text=W("Listening… Release the right trigger when finished.","正在录音，说完后松开右扳机。");
         else if(session.CaptionRevision>0 && !session.CaptionIsPrevious)
         {
@@ -419,13 +455,22 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         if(workflow!=null)
         {
             if(toolsOpen || historyOpen)return;
-            if(session!=null && session.State==CaptionState.Reviewing)hintText.text=W("B confirm & save  ·  X edit original\nLeft trigger discard  ·  Right trigger record again","B 确认并保存  ·  X 修改原文\n左扳机放弃  ·  右扳机重新录音")+(pages>1?W("  ·  A next page","  ·  A 翻页"):"");
+            if(session!=null && session.State==CaptionState.Reviewing)hintText.text=(notebookEnabled && notebook!=null?W("B confirm & save  ·  X edit original\nLeft trigger discard  ·  Right trigger record again","B 确认并保存  ·  X 修改原文\n左扳机放弃  ·  右扳机重新录音")
+                :W("B confirm  ·  X edit original\nLeft trigger discard  ·  Right trigger record again","B 确认  ·  X 修改原文\n左扳机放弃  ·  右扳机重新录音"))+(pages>1?W("  ·  A next page","  ·  A 翻页"):"");
+            else if(session!=null && session.State==CaptionState.Translating)
+                hintText.text=W("X edit original  ·  Left trigger discard","X 修改原文  ·  左扳机放弃")+
+                    (pages>1?W("\nA next page","\nA 翻页"):"");
             else if(session!=null && session.CanRevise)hintText.text=W("B retry translation  ·  X edit original\nOriginal retained  ·  Left trigger discard","B 重试翻译  ·  X 修改原文\n原文已保留  ·  左扳机放弃");
             else hintText.text=W("Hold right trigger to speak  ·  Y / right grip: meeting home","按住右扳机说话  ·  Y／右握把：会议首页")+(pages>1?W("   ·   A next / X previous","   ·   A 下一页／X 上一页"):"");
             if(pages>1)hintText.text+=W("   ·   Page ","   ·   正文 ")+page+"/"+pages;
             return;
         }
         if (toolsOpen || historyOpen) return;
+        if (session != null && session.State == CaptionState.Translating)
+        {
+            hintText.text=W("X edit original  ·  Left trigger discard","X 修改原文  ·  左扳机放弃");
+            return;
+        }
         if (session != null && session.State == CaptionState.Reviewing)
         {
             hintText.text = L("A: next page   |   B: confirm   |   X: edit source\nLEFT trigger: discard   |   Hold RIGHT trigger: record again");
