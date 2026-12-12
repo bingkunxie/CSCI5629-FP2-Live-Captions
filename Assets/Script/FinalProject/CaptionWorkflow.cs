@@ -189,7 +189,7 @@ public sealed partial class QuestLiveCaptions
         }
         if(meetingUI.WorkflowVisible)
         {
-            if(command=="close") {if(guideOpen){CloseGuide();return true;}if(experiencePage.Length>0){experiencePage="";OpenWorkflowSettings();return true;}if(toolsOpen && settingsPage>=0)OpenWorkflowSettings();else if(toolsOpen || historyOpen || endMeetingArmed)ShowWorkflowHome();else if(workflow.phase=="live")ReturnToCaptions();return true;}
+            if(command=="close") {if(guideOpen){CloseGuide();return true;}if(experiencePage.Length>0){experiencePage="";OpenWorkflowSettings();return true;}if(toolsOpen && settingsPage>=0)BackFromSettingsCategory();else if(toolsOpen || historyOpen || endMeetingArmed)ShowWorkflowHome();else if(workflow.phase=="live")ReturnToCaptions();return true;}
             return meetingUI.NavigateWorkflow(command);
         }
         return false;
@@ -293,9 +293,14 @@ public sealed partial class QuestLiveCaptions
         {
             section=W("Meeting options","会议选项");
             if(workflow.phase=="preparing")Add(W("Meeting title   ·   ","会议名称   ·   ")+MeetingName,OpenMeetingTitle);
-            else Add(W("Meeting title   ·   fixed for this meeting","会议名称   ·   本场已确定"),()=>{workflowNotice=W("Rename when preparing the next meeting.","可在准备下一场时修改名称。");});
+            else section+=W(" · Rename during preparation"," · 名称可在会前修改");
             Add(W("Agenda","会议纲要"),OpenWorkflowAgenda);
-            Add(W("Save meeting records   ·   ","保存会议记录   ·   ")+On(notebookEnabled),()=>{if(notebook!=null)notebookEnabled=!notebookEnabled;});
+            if(notebook!=null)
+                Add(W("Save meeting records   ·   ","保存会议记录   ·   ")+On(notebookEnabled),()=>{
+                    notebookEnabled=!notebookEnabled;
+                    DrawMeetingPreferences();
+                });
+            else section+=W(" · Records unavailable"," · 记录不可用");
         }
         else if(settingsPage==1)
         {
@@ -318,10 +323,15 @@ public sealed partial class QuestLiveCaptions
             Add(W("Practice the basics","重新练习基本操作"),OpenGuide);
             Add(W("Computer companion","电脑会议助手"),OpenCompanionHelp);
         }
-        if(settingsPage>=0)Add(W("Back to settings","返回设置"),OpenWorkflowSettings);
+        if(settingsPage>=0)Add(settingsPage==2?W("Back to advanced options","返回高级选项"):W("Back to settings","返回设置"),BackFromSettingsCategory);
         meetingUI.DrawWorkflow(W("Meeting settings","会议设置"),section,
             string.IsNullOrEmpty(workflowNotice)?W("Choose an option. Y goes back.","选择一项即可操作，按 Y 返回。"):workflowNotice,
             labels.ToArray(),actions.ToArray(),PageNavigation,"list","settings-"+settingsPage);
+    }
+    private void BackFromSettingsCategory()
+    {
+        if(settingsPage==2)OpenSettingsCategory(1);
+        else OpenWorkflowSettings();
     }
     private void OpenSettingsCategory(int category)
     {settingsPage=category;workflowNotice="";DrawMeetingPreferences();}
@@ -384,8 +394,13 @@ public sealed partial class QuestLiveCaptions
     private void ExportVisibleRecords()
     {
         if(historyMeetingId!=null){toolsOpen=historyOpen=false;RequestReportTransfer();return;}
-        ExportNotebook();toolsOpen=historyOpen=false;
-        workflowNotice=L(notebookMessage)+W(". Use the computer export tool to copy the file.","。请用电脑导出工具取回文件。");DrawWorkflowView();
+        bool exported=ExportNotebook();
+        toolsOpen=historyOpen=false;
+        workflowNotice=exported
+            ? W("History exported on headset. In Meeting companion, open Meeting reports → Retrieve older manual exports.",
+                "历史记录已导出到头显。电脑会议助手 → 会议报告 → 取回以前手动导出的报告。")
+            : L(notebookMessage);
+        DrawWorkflowView();
     }
     private void ExportCurrentMeeting()=>RequestReportTransfer();
 }

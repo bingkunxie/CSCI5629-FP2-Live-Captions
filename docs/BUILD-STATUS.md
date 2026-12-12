@@ -1,3 +1,7 @@
+# v0.11.2 · Second regression series
+
+All five runs passed. The final run passed 160 Unity and 59 Python tests. See [results](second-ux-checks.json) and [coverage](Second-Checks.zh-CN.md). No new live speech measurement.
+
 # v0.11.1 · December 12, 2026
 
 Five sequential full EditMode and Python regression runs passed after fixes. The final run passed 155 Unity and 59 Python tests. Android code 15 installed over code 14 and reached Ready with the checked private files preserved. The streaming probe timed out and the USB relay returned HTTP 502 on a separate ordinary translation request. No online latency improvement has been established.

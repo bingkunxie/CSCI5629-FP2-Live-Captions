@@ -108,13 +108,18 @@ public sealed partial class QuestLiveCaptions
         }
         else if(guideStep==2)
         {
-            title=W("2 · Check before saving","2 · 核对后再保存");body=W("Original: 我们周五完成评估。\nTranslation: We will finish the review on Friday.\nIn meetings, B confirms; X corrects the original.","原文：我们周五完成评估。\n译文：We will finish the review on Friday.\n正式会议中，B 确认；X 修改原文。");
+            title=W("2 · Check before saving","2 · 核对后再保存");body=W("Original: We will finish the review on Friday.\nTranslation: 我们周五完成评估。\nIn meetings, B confirms; X corrects the original.","原文：我们周五完成评估。\n译文：We will finish the review on Friday.\n正式会议中，B 确认；X 修改原文。");
             labels=new[]{W("B · Confirm sample","B · 确认示例"),W("Skip practice","跳过练习")};actions=new Action[]{()=>{guideStep=3;DrawGuide();},CloseGuide};
         }
         else
         {
             title=W("Practice complete · check speech next","练习完成 · 下一步检查语音");body=W("No sample was saved. Real microphone and speech access are not checked yet.\nChoose Check and start on the preparation page.\nY or right grip returns to meeting home.","示例未保存，真实麦克风和语音服务尚未检查。\n请在会前准备页选择“检查并开始”。\nY 或右握把返回会议首页。");
-            labels=new[]{W("Go to meeting preparation","进入会议首页"),W("Adjust reading comfort","调整阅读舒适度")};actions=new Action[]{CloseGuide,()=>{guideOpen=false;experience.guideCompleted=true;SaveExperience();OpenComfort();}};
+            if(workflow.phase!="preparing" || readinessPassed)
+            {
+                title=W("Practice complete","练习完成");
+                body=W("No sample was saved. Return to your meeting when ready.","示例未保存。可直接返回当前会议。");
+            }
+            labels=new[]{W(workflow.phase=="preparing"?"Go to meeting preparation":"Return to meeting home","进入会议首页"),W("Adjust reading comfort","调整阅读舒适度")};actions=new Action[]{CloseGuide,()=>{guideOpen=false;experience.guideCompleted=true;SaveExperience();OpenComfort();}};
         }
         meetingUI.DrawWorkflow(title,W("Practice only · ","仅为练习 · ")+(guideStep+1)+" / 4",body,labels,actions,PageNavigation,"home","guide-"+guideStep);
     }
