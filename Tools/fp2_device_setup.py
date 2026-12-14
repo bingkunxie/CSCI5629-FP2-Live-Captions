@@ -27,11 +27,17 @@ def write_private(name, data):
 
 
 def main():
+    global PACKAGE
     parser = argparse.ArgumentParser()
+    parser.add_argument('--speakroom', action='store_true')
     parser.add_argument('--key-file', required=True, type=Path)
     parser.add_argument('--route', choices=['direct', 'usb'], default='direct')
-    parser.add_argument('--apk', type=Path, default=ROOT / 'build/FP2/FP2-Live-Captions.apk')
+    parser.add_argument('--apk', type=Path, default=None)
     args = parser.parse_args()
+    if args.speakroom:
+        PACKAGE = 'edu.umn.csci5629.speakroom'
+    if args.apk is None:
+        args.apk = ROOT / ('build/SpeakRoom/SpeakRoom.apk' if args.speakroom else 'build/FP2/FP2-Live-Captions.apk')
     key = args.key_file.read_bytes().strip()
     if not key or not args.apk.is_file():
         raise SystemExit('A built APK and an existing course key file are required.')
@@ -49,7 +55,7 @@ def main():
     if not activity.startswith(PACKAGE + '/'):
         raise RuntimeError('Could not resolve the FP2 launcher activity.')
     adb('shell', 'am', 'start', '-n', activity)
-    print('Installed and launched FP2 Live Captions; route=' + args.route + '. Credential stored in app data, not the APK.')
+    print('Installed and launched ' + PACKAGE + ' route=' + args.route + '. Credential stored in app data, not the APK.')
 
 
 if __name__ == '__main__':

@@ -27,6 +27,10 @@ env['JAVA_HOME'] = str(android / 'OpenJDK')
 subprocess.run([str(android / 'OpenJDK/bin/java'), '-classpath',
                str(android / 'Tools/gradle/lib/gradle-launcher-9.1.0.jar'),
                'org.gradle.launcher.GradleMain', 'assembleDebug'], cwd=gradle, env=env, check=True)
-destination = root / 'build/FP2/FP2-Live-Captions.apk'
+speakroom = os.environ.get('SPEAKROOM_BUILD') == '1'
+destination = root / ('build/SpeakRoom/SpeakRoom.apk' if speakroom else 'build/FP2/FP2-Live-Captions.apk')
+expected = 'edu.umn.csci5629.speakroom' if speakroom else 'edu.umn.csci5629.livecaptions'
+if expected not in (gradle / 'launcher/build.gradle').read_text():
+    raise SystemExit('Gradle package mismatch. Build the requested app in Unity first.')
 shutil.copy2(gradle / 'launcher/build/outputs/apk/debug/launcher-debug.apk', destination)
-print('FP2 development APK packaged with loopback-only HTTP fallback.')
+print(expected, 'development APK packaged with loopback-only HTTP fallback.')

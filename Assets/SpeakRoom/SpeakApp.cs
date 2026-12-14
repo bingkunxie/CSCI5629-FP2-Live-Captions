@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FP2.Captions;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.XR;
+using UnityEngine.InputSystem;
+using U = UnityEngine.XR.CommonUsages;
+using Device = UnityEngine.XR.InputDevices;
+
+public sealed partial class SpeakApp : MonoBehaviour
+{
+    public TMP_FontAsset font;
+    public Transform tracking, head;
+    public Material pointerMaterial, litMaterial;
+    Transform left, right;
+    AudioSource voice;
+    SpeakHumans humans;
+    SpeakInterview brain;
+    SpeakReply reply;
+    bool zh, mandarin, mock, manual, hidden, paused, running, customRecording;
+    int level=2, persona=1, duration, captions, exam, answers, page;
+    float remaining, listenAt;
+    string custom="", answer="", translated="", feedback="", error="";
+    AudioClip prepared;
+    CancellationTokenSource request;
+    enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary }
+    enum Turn { Thinking, Speaking, Wait, Listening, Transcribing, Failed }
+    View view;
+    Turn turn;
+    static readonly string[] English={"IELTS","TOEFL","Duolingo","Conversation","Job interview","Other"};
+    static readonly string[] Chinese={"HSKK","TOCFL","Conversation","Job interview","Other"};
+    static readonly string[] Levels={"Beginner","Elementary","Intermediate","Upper intermediate","Advanced"};
+    static readonly string[] Personas={"Supportive","Professional","Strict"};
+    static readonly int[] Minutes={3,5,10};
+    string[] Exams=>mandarin?Chinese:English;
+    string Exam=>exam==Exams.Length-1?custom:Exams[exam];
+    string L(string en,string cn)=>zh?cn:en;
+    float Now=>Time.unscaledTime;
+    void Start()
+    {
+        left=new GameObject("Left grip").transform;
+        right=new GameObject("Right grip").transform;
+        left.position=new Vector3(-.23f,.8f,.34f);
+        right.position=new Vector3(.23f,.8f,.34f);
+        voice=gameObject.AddComponent<AudioSource>();
+        voice.playOnAwake=false;
+        voice.spatialBlend=.35f;
+        voice.minDistance=2;
+        transform.position=new Vector3(0,1.18f,1.93f);
+        new GameObject("Interview studio").AddComponent<SpeakRoomEnvironment>().Build();
+        humans=new GameObject("Participants").AddComponent<SpeakHumans>();
+        humans.Build(head,left,right,voice);
+        CreateUI();
+        Debug.Log("[SpeakRoom] Setup ready");
+        Draw();
+    }
+
+    void Update()
+    {
+        bool hold=Controls();
+        if(view!=View.Live || paused)
+        {
+            if(customRecording) Sample(false);
+            return;
+        }
+        if(running && !finishing)
+        {
+            remaining-=Time.unscaledDeltaTime;
+            if(remaining<=0)
+            {
+                remaining=0;
+                if(recording!=null && (gate.Heard || manual)) { StopMic(true); return; }
+                if(turn!=Turn.Transcribing && turn!=Turn.Failed){Finish(); return;}
+            }
+        }
+        if(turn==Turn.Speaking && !voice.isPlaying && Now>listenAt) AwaitAnswer();
+        if(turn==Turn.Wait && Now>=listenAt && (!manual || hold)){if(hold)manual=true;StartMic();}
+        if(turn==Turn.Listening)
+        {
+            if(hold && !manual){manual=true; Draw();}
+            if(manual && !hold)StopMic(true);
+            else Sample(!manual);
+        }
+        if(status!=null) UpdateStatus();
+    }
+
+    CancellationToken Begin(int seconds=38)
+    {
+        Cancel();
+        request=new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+        return request.Token;
+    }
+    void Cancel()
+    {
+        var old=request; request=null;
+        if(old!=null){old.Cancel();old.Dispose();}
+    }
+    bool Current(CancellationToken token)=>request!=null && request.Token==token;
+    SpeakInterview NewBrain()=>new SpeakInterview(mandarin,Exam,Levels[level],Personas[persona],mock,zh);
+    async void Prepare()
+    {
+        if(string.IsNullOrWhiteSpace(Exam)){view=View.Custom;Draw();return;}
+        error=answer=translated=feedback="";
+        answers=page=0; hidden=captions==2; paused=manual=false;
+        brain=NewBrain();
+        view=View.Preparing; Draw();
+        var token=Begin();
+        try
+        {
+            var opening=await brain.Ask("",token);
+            if(!Current(token))return;
+            reply=opening;
+            var clip=await brain.Voice(reply.speech,token);
+            if(!Current(token)){Destroy(clip);return;}
+            if(clip==null)throw new Exception();
+            prepared=clip;view=View.Ready;Draw();
+        }
+        catch(Exception e){if(Current(token)){view=View.Setup;Failure(e);Draw();}}
+    }
+    void StartSession()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if(!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
+        {
+
+            UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+            error=L("Allow microphone access, then start.","请允许麦克风访问，然后开始。");Draw();return;
+        }
+#endif
+        running=true;
+        remaining=Minutes[duration]*60;
+        view=View.Live;error="";
+        var clip=prepared; prepared=null;
+        Play(clip);
+    }
+    void Play(AudioClip clip)
+    {
+        StopVoice();
+        voice.clip=clip;
+        humans.React(reply.gesture);
+        turn=Turn.Speaking;listenAt=Now+.2f;
+        voice.Play();Draw();
+        Debug.Log("[SpeakRoom] Playing examiner audio");
+    }
+    void StopVoice()
+    {
+        voice.Stop();
+        if(voice.clip!=null){var old=voice.clip;voice.clip=null;Destroy(old);}
+    }
+    void AwaitAnswer()
+    {
+        turn=Turn.Wait; listenAt=Now+.38f; Draw();
+    }
+    async void Process(byte[] wav,bool topic)
+    {
+        var token=Begin(55);
+        if(!topic){pendingWav=wav;turn=Turn.Transcribing;humans.React("think");Draw();}
+        else {view=View.Preparing;Draw();}
+        try
+        {
+            string heard=await (topic?NewBrain():brain).Transcribe(wav,token);
+            if(!Current(token))return;
+            if(string.IsNullOrWhiteSpace(heard)) throw new InvalidOperationException();
+            if(topic)
+            {
+                custom=heard.Substring(0,Math.Min(160,heard.Length));view=View.Custom;Draw();return;
+            }
+            pendingWav=null;
+            answer=heard;translated="";answers++;page=0;
+            if(finishing || remaining<=0)
+            {
+                brain.Remember(answer);
+                turn=Turn.Thinking;
+                Finish();
+                return;
+            }
+            turn=Turn.Thinking;Draw();
+            await Next(token);
+        }
+        catch(Exception e)
+        {
+            if(!Current(token))return;
+            if(topic) view=View.Custom;
+            Failure(e);Draw();
+        }
+    }
+    byte[] pendingWav;
+    bool retryQuestion, finishing;
+    async Task Next(CancellationToken token)
+    {
+        retryQuestion=true;
+        var next=await brain.Ask(answer,token);
+        if(!Current(token))return;
+        retryQuestion=false;
+        if(remaining<=0){Finish();return;}
+        reply=next;translated=reply.answerTranslation;page=0;Draw();
+        await ReadQuestion(token);
+    }
+    async Task ReadQuestion(CancellationToken token)
+    {
+        var clip=await brain.Voice(reply.speech,token);
+        if(!Current(token)){Destroy(clip);return;}
+        if(clip==null)throw new Exception();
+        Play(clip);
+    }
+    async void Repeat()
+    {
+        StopMic(false);StopVoice();error="";
+        if(pendingWav!=null){Process(pendingWav,false);return;}
+        turn=Turn.Thinking;Draw();
+        var token=Begin();
+        try{if(retryQuestion)await Next(token);else await ReadQuestion(token);}
+        catch(Exception e){if(Current(token)){Failure(e);Draw();}}
+    }
+    void Failure(Exception ex)
+    {
+        Debug.LogWarning("[SpeakRoom] "+ex.GetType().Name);
+        error=L("Check the network and try again.","请检查网络后重试。");
+        if(view==View.Live)turn=Turn.Failed;
+    }
+    void Pause()
+    {
+        if(paused){paused=false;if(turn==Turn.Wait)AwaitAnswer();else Repeat();return;}
+        paused=true;Cancel();StopMic(false);StopVoice();
+        if(turn==Turn.Listening)turn=Turn.Wait;
+        Draw();
+    }
+    async void Finish()
+    {
+        if(view==View.Live)
+        {
+            finishing=true;
+            if(recording!=null && (gate.Heard || manual))
+            {
+                StopMic(true);
+                if(turn==Turn.Transcribing)return;
+            }
+            if(turn==Turn.Transcribing && !paused)return;
+            if(paused && pendingWav!=null){paused=false;Process(pendingWav,false);return;}
+        }
+        pendingWav=null;finishing=false;
+        running=false;paused=false;StopMic(false);StopVoice();
+        view=View.Reviewing;Draw();
+        var token=Begin();
+        try
+        {
+            var result=answers>0?await brain.Feedback(token):L("Answer one question to receive coaching.","回答至少一个问题后即可获得反馈。");
+            if(!Current(token))return;
+            feedback=result;
+        }
+        catch(Exception){if(!Current(token))return;feedback=L("Feedback unavailable. Check the connection and retry.","反馈暂不可用，请检查网络并重试。");}
+        page=0;view=View.Summary;Draw();
+    }
+    void Home()
+    {
+        Cancel();StopMic(false);StopVoice();
+        if(prepared!=null)Destroy(prepared);
+        pendingWav=null;finishing=false;prepared=null;reply=null;brain=null;retryQuestion=running=paused=false;
+        error="";view=View.Setup;Draw();
+    }
+    void OnEnable()
+    {
+        OVRManager.InputFocusLost+=Interrupted;
+        OVRManager.HMDUnmounted+=Interrupted;
+    }
+    void OnDisable()
+    {
+        OVRManager.InputFocusLost-=Interrupted;
+        OVRManager.HMDUnmounted-=Interrupted;
+    }
+    void Interrupted()=>OnApplicationPause(true);
+    void OnApplicationPause(bool pause)
+    {
+        if(pause && running && !paused)Pause();
+        if(pause && customRecording){StopMic(false);Draw();}
+    }
+    void OnDestroy()
+    {
+        Cancel();if(recording!=null)StopMic(false);
+        if(prepared!=null)Destroy(prepared);
+        if(voice!=null)StopVoice();
+        foreach(var action in actions)action.Dispose();
+    }
+}
