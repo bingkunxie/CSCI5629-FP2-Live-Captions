@@ -42,7 +42,11 @@ public sealed partial class SpeakApp
     }
     void Draw()
     {
-        targets.Clear();Clear(ref surface);Clear(ref board);status=clock=boardText=null;
+        targets.Clear();Clear(ref surface);status=clock=null;
+        if(view!=View.Live || hidden)
+        {
+            Clear(ref board);visibleRows.Clear();dragging=false;
+        }
         if(view==View.Live){LivePanel();return;}
         surface=CanvasAt("SpeakRoom",new Vector3(0,1.225f,1.04f),Vector3.zero,1080,760,.00102f);
         Block(surface,0,0,1080,760,paper);
@@ -59,7 +63,7 @@ public sealed partial class SpeakApp
                 Button(Value(f),x,y-23,476,68,()=>{pick=f;view=View.Pick;Draw();});
             }
             Button(L("Prepare interview","准备面试"),252,-213,476,92,Prepare,true,33);
-            Label(surface,error.Length>0?error:L("Point with the right controller and squeeze its trigger to select.","用右手柄指向选项，按右扳机选择。"),0,-315,1002,76,26,ink,false,true);
+            Label(surface,error.Length>0?error:handsOnly?L("Point with your right hand and pinch to select.","用右手指向选项，捏合拇指和食指选择。"):L("Point with the right controller and squeeze its trigger to select.","用右手柄指向选项，按右扳机选择。"),0,-315,1002,76,26,ink,false,true);
         }
         else if(view==View.Pick)
         {
@@ -77,7 +81,7 @@ public sealed partial class SpeakApp
         {
             Header(L("Your examiner is ready","考官准备就绪"));
             Label(surface,Value(1)+"   /   "+Value(0)+"   /   "+Value(5),0,69,993,88,36,accent,true,true);
-            Label(surface,L("Speak after the examiner finishes. Take a short pause to send your answer. You can also hold the left trigger while speaking.","考官说完后即可作答。停顿片刻会自动提交，也可以按住左扳机说话。"),0,-68,911,149,32,ink,false,true);
+            Label(surface,handsOnly?L("Speak after the examiner finishes. Pause to send your answer. Point and pinch to select controls.","考官说完后即可作答。停顿后自动提交，指向并捏合即可操作。"):L("Speak after the examiner finishes. Take a short pause to send your answer. You can also hold the left trigger while speaking.","考官说完后即可作答。停顿片刻会自动提交，也可以按住左扳机说话。"),0,-68,911,149,32,ink,false,true);
             Label(surface,error,0,-188,968,61,27,accent,false,true);
             Button(L("Edit setup","修改设置"),-255,-286,400,88,Home);
             Button(mock?L("Start mock exam","开始模拟考试"):L("Start practice","开始练习"),208,-286,496,88,StartSession,true,35);
@@ -125,39 +129,22 @@ public sealed partial class SpeakApp
     {
         surface=CanvasAt("Desk controls",new Vector3(0,.882f,.735f),new Vector3(24,0,0),1140,236,.000726f);
         Block(surface,0,0,1140,236,ink);
-        status=Label(surface,"",-75,59,940,80,34,paper,true);
+        bool repeatAvailable=!paused && (turn==Turn.Wait||turn==Turn.Listening);
+        status=Label(surface,"",repeatAvailable?-162:-75,59,repeatAvailable?760:940,80,34,paper,true);
         shownSeconds=-1;
         clock=Label(surface,"",473,59,157,72,34,mint,true,true);
         Button(hidden?L("Show board","显示字幕"):L("Hide board","隐藏字幕"),-420,-46,250,92,()=>{hidden=!hidden;Draw();},true,30);
         if(turn==Turn.Failed && !paused)Button(L("Retry","重试"),-178,-46,200,92,Repeat);
         else Button(paused?L("Resume","继续"):L("Pause","暂停"),-178,-46,200,92,Pause);
-        Button(manual?L("Use auto","自动收音"):L("Use left trigger","按键说话"),74,-46,272,92,ChangeMic,false,27);
+        if(handsOnly)Label(surface,L("Auto listening","自动收音"),74,-46,272,92,27,mint,false,true);
+        else Button(manual?L("Use auto","自动收音"):L("Use left trigger","按键说话"),74,-46,272,92,ChangeMic,false,27);
         Button(zh?"EN":"中文",283,-46,106,92,SwitchUI);
         Button(L("Finish","结束"),444,-46,184,92,Finish);
         UpdateStatus();
-        if(!paused && (turn==Turn.Wait||turn==Turn.Listening))
-            Button(L("Repeat","再听一次"),-448,171,221,79,Repeat,false,29);
+        if(repeatAvailable)
+            Button(L("Repeat","再听一次"),308,58,166,73,Repeat,false,27);
         if(hidden)return;
-        board=CanvasAt("Bilingual whiteboard",new Vector3(1.45f,1.42f,1.73f),new Vector3(0,40,0),1200,868,.00129f);
-        Block(board,0,0,1200,868,ink);
-        Block(board,0,0,1177,845,paper);
-        Label(board,L("EXAMINER","考官"),0,360,1062,72,35,accent,true);
-        Label(board,reply?.speech??"",0,218,1062,captions==1?239:185,47,ink,true);
-        if(captions!=1)Label(board,reply?.translation??"",0,58,1062,129,36,accent);
-        Block(board,0,-26,1062,3,accent);
-        Label(board,L("YOU","你的回答"),0,-77,1062,66,34,accent,true);
-        string content=answer+(captions!=1&&translated.Length>0?"\n"+translated:"");
-        boardText=Label(board,content.Length==0?L("Your answer will appear here.","你的回答会显示在此处。"):content,0,-224,1062,218,39,ink);
-        boardText.enableAutoSizing=false;boardText.overflowMode=TextOverflowModes.Page;
-        boardText.alignment=TextAlignmentOptions.TopLeft;boardText.ForceMeshUpdate();
-        int pages=Math.Max(1,boardText.textInfo.pageCount);
-        page=Mathf.Clamp(page,0,pages-1);boardText.pageToDisplay=page+1;
-        if(pages>1)
-        {
-            var saved=surface;surface=board;
-            Button(L("Next page","下一页")+"   "+(page+1)+" / "+pages,312,-376,439,66,()=>{page=(page+1)%pages;Draw();},true);
-            surface=saved;
-        }
+        EnsureBoard();
     }
     void ChangeMic()
     {

@@ -18,14 +18,22 @@ public sealed partial class SpeakApp
     }
     readonly List<Target> targets=new();
     readonly List<InputAction> actions=new();
-    InputAction aimPos,aimRot,click,speak;
+    InputAction aimPos,aimRot,click,speak,scrollRight,scrollLeft;
     LineRenderer beam;
     Transform cursor;
-    bool pressed;
+    bool pressed, handsOnly, waitForRelease;
+    float lastOptical=-10;
+    void HandMode(bool optical)
+    {
+        if(handsOnly==optical)return;
+        handsOnly=optical;
+        if(handsOnly)manual=false;
+        if(view==View.Live || view==View.Ready || view==View.Setup)Draw();
+    }
     readonly RectTransform[] panels=new RectTransform[2];
     readonly Color hoverColor=Hex("FFCC84");
     RectTransform surface,board;
-    TMP_Text status,clock,boardText;
+    TMP_Text status,clock;
     Color ink=Hex("183539"),mint=Hex("A7F1CD"),paper=Hex("FCF9F0"),fog=Hex("DCEAE6"),accent=Hex("12675F");
     static Color Hex(string s){ColorUtility.TryParseHtmlString("#"+s,out var c);return c;}
     InputAction Bind(string binding)
@@ -35,6 +43,8 @@ public sealed partial class SpeakApp
     }
     void CreateUI()
     {
+        scrollRight=Bind("<XRController>{RightHand}/thumbstick");
+        scrollLeft=Bind("<XRController>{LeftHand}/thumbstick");
         click=Bind("<XRController>{RightHand}/trigger");
         speak=Bind("<XRController>{LeftHand}/trigger");
         aimPos=Bind("<XRController>{RightHand}/pointerPosition");
@@ -56,18 +66,30 @@ public sealed partial class SpeakApp
     }
     bool Controls()
     {
-        Grip(XRNode.LeftHand,left);
+        left.gameObject.SetActive(Grip(XRNode.LeftHand,left));
         bool valid=Grip(XRNode.RightHand,right);
+        right.gameObject.SetActive(valid);
         var origin=right.position;
         var dir=right.forward;
         var rot=aimRot.ReadValue<Quaternion>();
         var pos=aimPos.ReadValue<Vector3>();
-        if(pos.sqrMagnitude>.0001f && Quaternion.Dot(rot,rot)>.8f)
+        if(valid && pos.sqrMagnitude>.0001f && Quaternion.Dot(rot,rot)>.8f)
         {
             origin=tracking.TransformPoint(pos);dir=tracking.rotation*rot*Vector3.forward;valid=true;
         }
         bool down=click.ReadValue<float>()>(pressed?.32f:.67f);
-        bool hold=speak.ReadValue<float>()>.45f;
+        bool opticalLeft=humans.LeftHandTracked;
+        bool hold=!opticalLeft && left.gameObject.activeSelf && speak.ReadValue<float>()>.45f;
+        bool useHand=humans.RightHandTracked;
+        if(useHand || opticalLeft)lastOptical=Now;
+        HandMode(useHand || opticalLeft || (Now-lastOptical<.7f && !right.gameObject.activeSelf));
+        if(handsOnly)hold=false;
+        bool hasAim=humans.HandRay(out Ray handRay,out bool pinching);
+        if(useHand)
+        {
+            valid=hasAim;down=valid && pinching;
+            if(valid){origin=handRay.origin;dir=handRay.direction;}
+        }
 #if UNITY_EDITOR
         if(Mouse.current!=null)
         {
@@ -76,6 +98,14 @@ public sealed partial class SpeakApp
         }
         hold|=Keyboard.current!=null && Keyboard.current.spaceKey.isPressed;
 #endif
+        if(waitForRelease && valid && !down)waitForRelease=false;
+        if(lastHand!=useHand || !valid || waitForRelease)
+        {
+            if(lastHand!=useHand || !valid)waitForRelease=true;
+            pressed=down;
+            dragging=false;
+            lastHand=useHand;
+        }
         var ray=new Ray(origin,dir);
         float nearest=3;
         Target hover=null;
@@ -94,12 +124,14 @@ public sealed partial class SpeakApp
             if(new Plane(r.forward,r.position).Raycast(ray,out float d)&&d<=nearest+.005f&&r.rect.Contains(r.InverseTransformPoint(ray.GetPoint(d))))
             {nearest=d;hover=t;over=true;}
         }
-        foreach(var t in targets)t.image.color=t==hover?hoverColor:t.rest;
+        if(valid && !waitForRelease) BoardDrag(ray,down,ref over,ref nearest);
+        else dragging=false;
+        foreach(var t in targets)t.image.color=valid && !dragging && t==hover?hoverColor:t.rest;
         beam.enabled=valid && (over || view!=View.Live || paused || down);
         cursor.gameObject.SetActive(valid && over);
         var end=ray.GetPoint(nearest-.012f);
         beam.SetPosition(0,ray.GetPoint(.05f));beam.SetPosition(1,end);cursor.position=end;
-        if(valid && down&&!pressed && hover!=null)hover.hit();
+        if(valid && !dragging && down&&!pressed && hover!=null)hover.hit();
         pressed=down;
         return hold;
     }

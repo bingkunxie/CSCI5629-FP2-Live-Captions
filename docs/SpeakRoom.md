@@ -4,11 +4,11 @@ Open Assets/Scenes/SpeakRoom.unity in Unity 6000.6.0f1. The scene builds the stu
 
 ## Quick interview
 
-1. Point the right controller and squeeze its front trigger to select an option. The interface starts in English. The language button changes the interface independently of the interview.
+1. Point the right controller and squeeze its front trigger to select an option. With Quest hand tracking enabled, put both controllers down and keep your hands in view. Point with your right hand and pinch your thumb and index finger to select. The interface starts in English. The language button changes the interface independently of the interview.
 2. Try English, IELTS, Intermediate, Professional, Practice, 3 minutes and Bilingual. For Mandarin try HSKK. For a custom topic select Other and use the letter keyboard or Dictate in your practice language.
 3. Choose Prepare interview. The gateway prepares the opening and audio. Choose Start practice when ready. If asked, allow microphone access and press Start again.
-4. Wait for the examiner to finish. Answer naturally. A pause of about 1.55 seconds submits the turn. For deliberate control, choose Use left trigger, hold it to talk, and release to send. Use auto restores automatic listening. A single recording is limited to about one minute.
-5. Look right for the most recent examiner question and learner answer. Captions update after each utterance. Hide board / Show board changes visibility during the session. Mock exam defaults to hidden captions and uses more formal prompts. Both modes are timed practice, without official grading.
+4. Wait for the examiner to finish. Answer naturally. A pause of about 1.55 seconds submits the turn. For deliberate control, choose Use left trigger, hold it to talk, and release to send. Use auto restores automatic listening. The app also returns to automatic listening when it detects bare hands. A single recording is limited to about one minute.
+5. Look right for the full transcript. Larger originals appear above smaller translations as each turn completes. Either thumbstick scrolls up or down. You can also pinch the board and drag the text with your right hand, or drag with the right trigger. Older turns stay in place while you read. Scroll to the bottom or select Back to latest to follow new turns again. Hide board / Show board changes visibility during the session. Mock exam defaults to hidden captions and uses more formal prompts. Both modes are timed practice, without official grading.
 6. Pause to take a break. Repeat replays the current question. Finish requests coaching based on the most recent six answers. Speech and text go through the UMN course services. Session memory is temporary.
 
 ## Build and test
@@ -34,4 +34,4 @@ Use --route direct to install for campus Wi-Fi. The separate development package
 
 ## Scope
 
-The single avatar uses an audio envelope for mouth motion, procedural gaze and gestures, and a seated upper-body estimate from the headset and controller grips. Fingers use a fixed grip pose. Timing, dialogue and feedback are for practice. Response times and accuracy depend on the network and models. Exam presets guide question style and do not reproduce complete official tests.
+The examiner uses speech amplitude and waveform changes to animate the mouth. Nods, gaze, posture and gestures respond to the interview stage and selected persona. The learner uses Quest optical hand joints when available, with controller grip and trigger estimates as a fallback. Elbows and shoulders are inferred. The hand meshes come from the Meta XR Core SDK OpenXR hand models, referenced through the installed package. The new Android hand tracking settings apply across the Unity project. No camera feed is sent to the gateway for hand tracking. Timing, dialogue and feedback are for practice. Response times and accuracy depend on the network and models. Exam presets guide question style and do not reproduce complete official tests.

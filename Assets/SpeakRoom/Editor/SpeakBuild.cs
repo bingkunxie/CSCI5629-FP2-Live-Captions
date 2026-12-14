@@ -6,6 +6,9 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using TMPro;
+using UnityEngine.XR.OpenXR;
+using UnityEngine.XR.Hands.OpenXR;
+using System.Linq;
 
 public static class SpeakBuild
 {
@@ -16,6 +19,48 @@ public static class SpeakBuild
         var mat=AssetDatabase.LoadAssetAtPath<Material>(file);
         if(!mat){mat=new Material(Shader.Find(shader));mat.color=color;AssetDatabase.CreateAsset(mat,file);}
         return mat;
+    }
+
+    static void ConfigureHands(SpeakApp app)
+    {
+        app.oakShader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/SpeakRoom/Oak.shader");
+        if(!app.oakShader || ShaderUtil.ShaderHasError(app.oakShader))throw new InvalidOperationException("Invalid desk shader");
+        const string models="Packages/com.meta.xr.sdk.core/Meshes/HandTracking/";
+        app.leftHandModel=AssetDatabase.LoadAssetAtPath<GameObject>(models+"OpenXRLeftHand.fbx");
+        app.rightHandModel=AssetDatabase.LoadAssetAtPath<GameObject>(models+"OpenXRRightHand.fbx");
+        if(!app.leftHandModel || !app.rightHandModel)throw new InvalidOperationException("Missing hand skeletons.");
+        EditorUtility.SetDirty(app);
+        var settings=OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
+        var hands=settings.GetFeature<HandTracking>();
+        var aim=settings.GetFeature<MetaHandTrackingAim>();
+        var optical=settings.GetFeatures().Single(f=>f && f.GetType().Name=="HandTrackingDataSourceFeature");
+        hands.enabled=aim.enabled=optical.enabled=true;
+        var data=new SerializedObject(optical);
+        foreach(var side in new[]{"m_LeftHandPreference","m_RightHandPreference"})
+        {
+            var preference=data.FindProperty(side);
+            preference.enumValueIndex=Array.IndexOf(preference.enumNames,"TrackedHand");
+            if(preference.enumValueIndex<0)throw new InvalidOperationException("Missing optical data source.");
+        }
+        data.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(settings);EditorUtility.SetDirty(hands);EditorUtility.SetDirty(aim);EditorUtility.SetDirty(optical);
+        var config=OVRProjectConfig.CachedProjectConfig;
+        config.handTrackingSupport=OVRProjectConfig.HandTrackingSupport.ControllersAndHands;
+        config.handTrackingFrequency=OVRProjectConfig.HandTrackingFrequency.HIGH;
+        EditorUtility.SetDirty(config);
+        AssetDatabase.SaveAssets();
+    }
+
+    public static void Upgrade()
+    {
+        try
+        {
+            var scene=EditorSceneManager.OpenScene(PathName);
+            ConfigureHands(UnityEngine.Object.FindAnyObjectByType<SpeakApp>());
+            if(!EditorSceneManager.SaveScene(scene))throw new IOException("Could not save hand references");
+            EditorApplication.Exit(0);
+        }
+        catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}
     }
 
     [MenuItem("Tools/SpeakRoom/Create new interview scene")]
@@ -39,6 +84,7 @@ public static class SpeakBuild
             cam.nearClipPlane=.035f;cam.farClipPlane=60;
             cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.gray;
         }
+        ConfigureHands(app);
         if(!app.font||!app.head)throw new InvalidOperationException("Missing references");
         if(!EditorSceneManager.SaveScene(scene,PathName))throw new IOException("Unable to save scene");
         AssetDatabase.SaveAssets();

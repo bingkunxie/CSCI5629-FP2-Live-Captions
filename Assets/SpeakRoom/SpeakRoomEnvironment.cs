@@ -20,16 +20,21 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
     Texture2D palette;
     bool built;
 
-    public void Build()
+    public Material DeskSurface {get;private set;}
+    Shader oak;
+    public void Build(Shader oakShader=null)
     {
         if (built) return;
         built = true;
-        RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(.75f, .75f, .74f);
+        oak=oakShader;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(.82f,.86f,.9f);
+        RenderSettings.ambientEquatorColor = new Color(.72f,.73f,.75f);
+        RenderSettings.ambientGroundColor = new Color(.63f,.555f,.485f);
         var daylight = Child("Window light").AddComponent<Light>();
         daylight.type = LightType.Directional;
         daylight.color = new Color(1, .96f, .91f);
-        daylight.intensity = .94f;
+        daylight.intensity = 1.05f;
         daylight.shadows = LightShadows.None;
         daylight.transform.localRotation = Quaternion.LookRotation(new Vector3(.79f, -.91f, .82f));
 
@@ -73,9 +78,11 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateNormals();
         mesh.UploadMeshData(true);
-        var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = label };
+        bool top=label=="White oak" && oak && oak.isSupported;
+        var material = new Material(top?oak:Shader.Find("Universal Render Pipeline/Lit")) { name = label };
+        if(top)DeskSurface=material;
         material.SetTexture("_BaseMap", texture);
-        material.SetFloat("_Smoothness", .12f);
+        if(!top)material.SetFloat("_Smoothness", .12f);
         var go = Child(label);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var renderer = go.AddComponent<MeshRenderer>();
@@ -446,7 +453,16 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
             float journal = Max(Abs(x+.566f)-.09f,Abs(z-.863f)-.121f);
             float mug = (x+.521f)*(x+.521f) + (z-1.283f)*(z-1.283f);
             float shade = 1-.24f*Clamp01(1-journal*33)-.28f*Exp(-mug*111);
-            return RGB(0xDBAD7F) * (1.035f-.085f*u+grain+Range(-.016f,.016f)) * shade;
+            // Broad light from the side window and diffused shadows from its mullions.
+            float window = z-.32f*x;
+            float band = Exp(-Pow((window-.79f)/.067f,2))+Exp(-Pow((window-1.43f)/.075f,2));
+            float sun = SmoothStep(0,1,InverseLerp(.32f,.55f,window))*(1-SmoothStep(0,1,InverseLerp(1.25f,1.65f,window)));
+            float pen = Max(0,Abs(z-.854f)-.076f);
+            shade *= 1-.23f*Exp(-((x+.444f)*(x+.444f)+pen*pen)*5200);
+            shade *= 1-.15f*Exp(-Pow((z-1.58f)*6,2)-x*x*9);
+            float plank = Abs(Repeat(wave*6+.09f,1)-.5f);
+            float wood = 1-.03f*Exp(-plank*plank*8600)+.01f*Sin(5*Floor(wave*6+.09f));
+            return RGB(0xD9AA7C)*(1.02f-.105f*u+grain+.109f*sun-.065f*band+Range(-.016f,.016f))*shade*wood;
         }));
     }
 

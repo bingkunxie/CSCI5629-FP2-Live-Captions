@@ -13,6 +13,8 @@ using Device = UnityEngine.XR.InputDevices;
 
 public sealed partial class SpeakApp : MonoBehaviour
 {
+    public Shader oakShader;
+    public GameObject leftHandModel,rightHandModel;
     public TMP_FontAsset font;
     public Transform tracking, head;
     public Material pointerMaterial, litMaterial;
@@ -24,7 +26,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     bool zh, mandarin, mock, manual, hidden, paused, running, customRecording;
     int level=2, persona=1, duration, captions, exam, answers, page;
     float remaining, listenAt;
-    string custom="", answer="", translated="", feedback="", error="";
+    string custom="", answer="", feedback="", error="";
     AudioClip prepared;
     CancellationTokenSource request;
     enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary }
@@ -42,6 +44,14 @@ public sealed partial class SpeakApp : MonoBehaviour
     float Now=>Time.unscaledTime;
     void Start()
     {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // Preserve the project's mobile profile outside this scene.
+        if(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset mobile)
+        {
+            previousScale=mobile.renderScale;
+            mobile.renderScale=Mathf.Max(previousScale,.94f);
+        }
+#endif
         left=new GameObject("Left grip").transform;
         right=new GameObject("Right grip").transform;
         left.position=new Vector3(-.23f,.8f,.34f);
@@ -51,8 +61,11 @@ public sealed partial class SpeakApp : MonoBehaviour
         voice.spatialBlend=.35f;
         voice.minDistance=2;
         transform.position=new Vector3(0,1.18f,1.93f);
-        new GameObject("Interview studio").AddComponent<SpeakRoomEnvironment>().Build();
+        var room=new GameObject("Interview studio").AddComponent<SpeakRoomEnvironment>();
+        room.Build(oakShader);
         humans=new GameObject("Participants").AddComponent<SpeakHumans>();
+        humans.DeskSurface=room.DeskSurface;
+        humans.LeftHandModel=leftHandModel;humans.RightHandModel=rightHandModel;
         humans.Build(head,left,right,voice);
         CreateUI();
         Debug.Log("[SpeakRoom] Setup ready");
@@ -61,7 +74,17 @@ public sealed partial class SpeakApp : MonoBehaviour
 
     void Update()
     {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if(!OVRManager.hasInputFocus)
+        {
+            beam.enabled=false;cursor.gameObject.SetActive(false);
+            if(!paused && running)Interrupted();
+            return;
+        }
+#endif
         bool hold=Controls();
+        humans.HeardSpeech=turn==Turn.Listening && gate.Heard && !paused;
+        if(board!=null) ScrollBoard(ScrollInput(),Time.unscaledDeltaTime);
         if(view!=View.Live || paused)
         {
             if(customRecording) Sample(false);
@@ -104,8 +127,9 @@ public sealed partial class SpeakApp : MonoBehaviour
     async void Prepare()
     {
         if(string.IsNullOrWhiteSpace(Exam)){view=View.Custom;Draw();return;}
-        error=answer=translated=feedback="";
+        error=answer=feedback="";
         answers=page=0; hidden=captions==2; paused=manual=false;
+        ResetTranscript();
         brain=NewBrain();
         view=View.Preparing; Draw();
         var token=Begin();
@@ -132,6 +156,8 @@ public sealed partial class SpeakApp : MonoBehaviour
         }
 #endif
         running=true;
+        humans.Persona=Personas[persona];
+        AddLine(false,reply.speech,reply.translation);
         remaining=Minutes[duration]*60;
         view=View.Live;error="";
         var clip=prepared; prepared=null;
@@ -141,7 +167,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     {
         StopVoice();
         voice.clip=clip;
-        humans.React(reply.gesture);
+        humans.React(answers==0?"welcome":reply.gesture);
         turn=Turn.Speaking;listenAt=Now+.2f;
         voice.Play();Draw();
         Debug.Log("[SpeakRoom] Playing examiner audio");
@@ -170,7 +196,8 @@ public sealed partial class SpeakApp : MonoBehaviour
                 custom=heard.Substring(0,Math.Min(160,heard.Length));view=View.Custom;Draw();return;
             }
             pendingWav=null;
-            answer=heard;translated="";answers++;page=0;
+            answer=heard;answers++;page=0;
+            AddLine(true,heard,"");
             if(finishing || remaining<=0)
             {
                 brain.Remember(answer);
@@ -197,7 +224,10 @@ public sealed partial class SpeakApp : MonoBehaviour
         if(!Current(token))return;
         retryQuestion=false;
         if(remaining<=0){Finish();return;}
-        reply=next;translated=reply.answerTranslation;page=0;Draw();
+        TranslateLastAnswer(next.answerTranslation);
+        reply=next;
+        AddLine(false,reply.speech,reply.translation);
+        Draw();
         await ReadQuestion(token);
     }
     async Task ReadQuestion(CancellationToken token)
@@ -260,6 +290,7 @@ public sealed partial class SpeakApp : MonoBehaviour
         Cancel();StopMic(false);StopVoice();
         if(prepared!=null)Destroy(prepared);
         pendingWav=null;finishing=false;prepared=null;reply=null;brain=null;retryQuestion=running=paused=false;
+        ResetTranscript();
         error="";view=View.Setup;Draw();
     }
     void OnEnable()
@@ -272,14 +303,25 @@ public sealed partial class SpeakApp : MonoBehaviour
         OVRManager.InputFocusLost-=Interrupted;
         OVRManager.HMDUnmounted-=Interrupted;
     }
-    void Interrupted()=>OnApplicationPause(true);
+    void Interrupted()
+    {
+        waitForRelease=true;dragging=false;
+        OnApplicationPause(true);
+    }
     void OnApplicationPause(bool pause)
     {
         if(pause && running && !paused)Pause();
         if(pause && customRecording){StopMic(false);Draw();}
     }
+#if UNITY_ANDROID && !UNITY_EDITOR
+    float previousScale;
+#endif
     void OnDestroy()
     {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if(previousScale>0 && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset mobile)
+            mobile.renderScale=previousScale;
+#endif
         Cancel();if(recording!=null)StopMic(false);
         if(prepared!=null)Destroy(prepared);
         if(voice!=null)StopVoice();

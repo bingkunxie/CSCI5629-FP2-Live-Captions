@@ -91,11 +91,11 @@ public class SpeakRoomFlowTests
             var left=InputSystem.AddDevice(layout.Name);
             InputSystem.SetDeviceUsage(right,"RightHand");InputSystem.SetDeviceUsage(left,"LeftHand");
             Call("CreateUI");
-            foreach(string name in new[]{"click","aimRot","aimPos","speak"})
+            foreach(string name in new[]{"click","aimRot","aimPos","speak","scrollRight","scrollLeft"})
             {
                 var action=(InputAction)Get(name);
                 Assert.That(action.controls.Count,Is.EqualTo(1),name);
-                Assert.That(action.controls[0].device,Is.SameAs(name=="speak"?left:right));
+                Assert.That(action.controls[0].device,Is.SameAs(name=="speak"||name=="scrollLeft"?left:right));
             }
         }
         finally
@@ -103,5 +103,89 @@ public class SpeakRoomFlowTests
             foreach(InputAction a in (IEnumerable)Get("actions"))a.Dispose();
             fixture.TearDown();
         }
+    }
+
+    void Live()
+    {
+        Set("view",Enum.Parse(Get("view").GetType(),"Live"));
+        Call("Draw");
+    }
+    string[] BoardWords()
+    {
+        return ((RectTransform)Get("board")).GetComponentsInChildren<MonoBehaviour>(true)
+          .Where(x=>x.GetType().Name=="TextMeshProUGUI")
+          .Select(x=>(string)x.GetType().GetProperty("text").GetValue(x)).ToArray();
+    }
+    [Test] public void TranscriptSurvivesRedrawAndToggleWithoutDuplicatingTranslations()
+    {
+        Live();
+        Call("AddLine",false,"Where did you grow up?","你在哪里长大？");
+        Call("AddLine",true,"I grew up near the ocean.","");
+        Call("TranslateLastAnswer","我在海边长大。");
+        Call("TranslateLastAnswer","我在海边长大。");
+        Call("AddLine",false,"How did that affect you?","这对你有什么影响？");
+        Click("Hide board"); Click("Show board"); Click("中文");
+        var lines=BoardWords();
+        foreach(string word in new[]{"Where did you grow up?","我在海边长大。","How did that affect you?","I grew up near the ocean."})
+            Assert.That(lines.Count(line=>line==word),Is.EqualTo(1),word);
+        Assert.IsFalse(lines.Any(x=>x.Contains("下一页")));
+    }
+    [Test] public void HistoryStaysUnderUserControlUntilReturningToLatest()
+    {
+        Live();
+        for(int i=0;i<12;i++)Call("AddLine",i%2==1,"Original number "+i,"第"+i+"条");
+        Call("ScrollBoard",0f,1f);
+        float end=(float)Get("boardLimit");
+        Assert.Greater(end,600);
+        Assert.AreEqual(end,(float)Get("boardOffset"),1f);
+        Call("ScrollBoard",1f,.45f);
+        float prior=(float)Get("boardOffset");
+        Assert.Less(prior,end);
+        Call("AddLine",false,"Latest question","最后的问题");
+        Call("ScrollBoard",0f,.8f);
+        Assert.AreEqual(prior,(float)Get("boardOffset"),1f);
+        Call("ScrollBoard",-1f,10f);
+        Assert.AreEqual((float)Get("boardLimit"),(float)Get("boardOffset"),1f);
+        Set("voice",app.gameObject.AddComponent<AudioSource>());
+        Call("Home");
+        Assert.AreEqual(0,((IList)Get("transcript")).Count);
+    }
+    [Test] public void OriginalOnlyNeverShowsTranslations()
+    {
+        Set("captions",1);Live();
+        Call("AddLine",true,"My <b>exact</b> words","我的原话");
+        Assert.Contains("My <b>exact</b> words",BoardWords());
+        CollectionAssert.DoesNotContain(BoardWords(),"我的原话");
+    }
+
+    [Test] public void HandModeReturnsToAutomaticListeningAndLeavesTheQuestionInPlace()
+    {
+        Live();
+        Set("manual",true);
+        Call("AddLine",false,"What is your favourite book?","你最喜欢的书是什么？");
+        Call("HandMode",true);
+        Assert.IsFalse((bool)Get("manual"));
+        Assert.Contains("What is your favourite book?",BoardWords());
+        Assert.False(((RectTransform)Get("surface")).GetComponentsInChildren<MonoBehaviour>()
+            .Where(x=>x.GetType().Name=="TextMeshProUGUI")
+            .Any(x=>((string)x.GetType().GetProperty("text").GetValue(x)).Contains("left trigger")));
+    }
+
+    [Test] public void MovingTheScrollThumbDownReadsLaterContent()
+    {
+        Live();
+        for(int i=0;i<22;i++)Call("AddLine",i%2==0,"Long conversation example "+i,"长对话");
+        Call("ManualOffset",0f);
+        var board=(Transform)Get("board");
+        void Press(float y)
+        {
+            var point=board.TransformPoint(new Vector3(551,y,0));
+            var ray=new Ray(point-board.forward,board.forward);
+            Call("BoardDrag",ray,true,true,1f);
+            Set("pressed",true);
+        }
+        Press(248f);Press(45f);
+        Assert.Greater((float)Get("boardOffset"),500);
+        Assert.IsFalse((bool)Get("following"));
     }
 }

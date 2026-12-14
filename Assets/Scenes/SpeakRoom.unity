@@ -336,6 +336,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0604548ec93644999a1cc20b9de7c12, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpeakApp
+  oakShader: {fileID: 4800000, guid: ae3dcffbe06e94b44af1579a4a186d9a, type: 3}
+  leftHandModel: {fileID: 919132149155446097, guid: 9b25be0e8101c3e4ca9937b30e2ab441, type: 3}
+  rightHandModel: {fileID: 919132149155446097, guid: 777cc524bc5593745ab52736d58d7682, type: 3}
   font: {fileID: 11400000, guid: c1cae9f904ef04281aaa79fe5df0911a, type: 2}
   tracking: {fileID: 4185668301094455531}
   head: {fileID: 4185668301094392239}
