@@ -219,4 +219,23 @@ public class SpeakRoomFlowTests
         Assert.IsTrue(en.All(id=>id.StartsWith("en-")));
         Assert.IsTrue(zh.All(id=>id.StartsWith("zh-")));
     }
+
+    [Test] public void NormalCoachingFitsAndLongCoachingRemainsNavigable()
+    {
+        Set("view",Enum.Parse(Get("view").GetType(),"Summary"));
+        const string review="Strength  “a small town near the sea”\nThis phrase clearly describes your hometown’s location.\nTip  Add one detail about what you enjoyed at the lighthouse.\nTry saying  I grew up in a small seaside town, where my family and I often walked to the old lighthouse on weekends.\nPractice  Describe a memorable place in your hometown and explain why it matters to you.";
+        int Pages()
+        {
+            var label=((RectTransform)Get("surface")).GetComponentsInChildren<MonoBehaviour>()
+                .First(x=>x.GetType().Name=="TextMeshProUGUI" && ((string)x.GetType().GetProperty("text").GetValue(x)).StartsWith("Strength"));
+            var info=label.GetType().GetProperty("textInfo").GetValue(label);
+            return (int)info.GetType().GetField("pageCount").GetValue(info);
+        }
+        Set("feedback",review);Call("Draw");
+        Assert.AreEqual(1,Pages(),"The last sentence should stay with the tip.");
+        Set("feedback",review+"\n"+review);Call("Draw");
+        int groups=Pages(); Assert.Greater(groups,1);
+        Click("Next page   1 / "+groups);
+        Assert.AreEqual(1,Get("page"));
+    }
 }

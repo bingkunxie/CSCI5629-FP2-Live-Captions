@@ -179,6 +179,17 @@ public partial class SpeakHumans
             Section(.966f,.034f,.034f),Section(.977f,.032f,.032f),Section(.977f,.019f,.019f));
         Loft(arm.lower,"Wrist",complexion,Section(.931f,.025f,.025f),Section(.98f,.024f,.024f),
             Section(1.012f,.022f,.022f),Section(1.05f,.001f,.001f));
+        if(examiner)
+        {
+            // Small stitched cuff buttons on the outer sleeve follow the wrist.
+            var trim=Dye(Actor switch { 1=>"101D32", 2=>"C69B69", 3=>"563C2A", _=>"143738" },.35f);
+            for(int k=0;k<3;k++)
+            {
+                var local=P(s*.035f,.71f+.065f*k,-.014f);
+                var stud=Oval(arm.lower,"Sleeve button",trim,local,P(.0025f,.017f,.0049f),12);
+                stud.localRotation=Quaternion.Euler(0,s*19,0);
+            }
+        }
         // The examiner faces the learner, so positive world X is their left.
         int side=examiner?-s:s;
         if(examiner)
@@ -188,6 +199,7 @@ public partial class SpeakHumans
             lower.localScale=P(Lerp(1,breadth,.48f),1,Lerp(1,breadth,.48f));
             arm.hand.localScale=Vector3.one*(Actor switch { 1=>1f, 2=>.91f, 3=>.98f, _=>.92f });
         }
+        Batch(arm.lower);
         arm.fingers=new HandRig(this,side<0?LeftHandModel:RightHandModel,arm.hand,side,complexion);
         arm.Flex(0);
         return arm;

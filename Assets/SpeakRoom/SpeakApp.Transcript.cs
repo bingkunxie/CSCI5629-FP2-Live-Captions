@@ -107,7 +107,7 @@ public sealed partial class SpeakApp
             y+=50+row.primaryHeight+(row.secondaryHeight>0?3+row.secondaryHeight:0)+39;
             row.end=y;
         }
-        boardLimit=Mathf.Max(0,y-ViewHeight+19);
+        boardLimit=Mathf.Max(0,y-ViewHeight+33);
         if(boardLimit==0)following=true;
         thumbHeight=Mathf.Max(58,ViewHeight*ViewHeight/(ViewHeight+boardLimit));
         thumb.sizeDelta=new Vector2(10,thumbHeight);

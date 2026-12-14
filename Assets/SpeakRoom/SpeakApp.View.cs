@@ -89,8 +89,20 @@ public sealed partial class SpeakApp
         else if(view==View.Summary)
         {
             Header(L("Your feedback","练习反馈"));
-            var review=Label(surface,feedback,0,-13,958,307,31,ink);
-            review.enableAutoSizing=false;review.overflowMode=TextOverflowModes.Page;review.ForceMeshUpdate();
+            var review=Label(surface,feedback,0,-38,975,355,30,ink);
+            review.enableAutoSizing=false;review.overflowMode=TextOverflowModes.Page;
+            review.alignment=TextAlignmentOptions.TopLeft;
+            review.ForceMeshUpdate();
+            if(review.textInfo.pageCount>1)
+            {
+                review.fontSize=28;review.ForceMeshUpdate();
+                if(review.textInfo.pageCount>1)
+                {
+                    review.rectTransform.sizeDelta=new Vector2(975,288);
+                    review.rectTransform.anchoredPosition=new Vector2(0,-6);
+                    review.ForceMeshUpdate();
+                }
+            }
             int count=Math.Max(1,review.textInfo.pageCount);
             page=Mathf.Clamp(page,0,count-1);review.pageToDisplay=page+1;
             if(count>1)Button(L("Next page","下一页")+"   "+(page+1)+" / "+count,0,-201,384,63,()=>{page=(page+1)%count;Draw();});

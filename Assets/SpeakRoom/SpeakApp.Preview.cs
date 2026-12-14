@@ -10,7 +10,7 @@ public sealed partial class SpeakApp
         Start();
         var cam=head.GetComponent<Camera>();
 
-        var rt=new RenderTexture(1440,960,24);
+        var rt=new RenderTexture(1800,1200,24){antiAliasing=4};
         cam.targetTexture=rt;
         var bitmap=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
         void Shot(string key,float pitch,float yaw,float fov,string pose="neutral",float seconds=0,float mouth=0)
@@ -27,7 +27,27 @@ public sealed partial class SpeakApp
             File.WriteAllBytes("Logs/speak-"+key+".png",bitmap.EncodeToPNG());
             RenderTexture.active=null;
         }
+        // Prime asynchronous shader variants before recording the first slide.
+        Shot("warmup",0,0,54);
         Shot("setup",0,0,54);
+        var folder="Logs/FinalDemo/";
+        if(File.Exists(folder+"exchange.json"))
+        {
+            var test=Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(folder+"exchange.json"));
+            view=View.Summary;feedback=(string)test["feedback"];Draw();
+            Shot("feedback",0,0,50);
+            File.Copy("Logs/speak-feedback.png",folder+"feedback.png",true);
+            page=1;Draw();Shot("feedback-end",0,0,50);
+            page=0;view=View.Live;turn=Turn.Speaking;remaining=157;
+            AddLine(false,(string)test["q"],"早上好。我们聊聊你的家乡吧。你在哪里长大？");
+            AddLine(true,(string)test["answer"],(string)test["next"]["answerTranslation"]);
+            AddLine(false,(string)test["next"]["speech"],(string)test["next"]["translation"]);
+            Draw();ScrollBoard(0,1);
+            Shot("sample",7,13,68,"explain",.74f,.36f);
+            Shot("followup",-3.6f,37,36,"nod",.34f,.2f);
+            ManualOffset(0);Shot("answer",-3.6f,37,36);
+            view=View.Setup;Draw();ResetTranscript();
+        }
         view=View.Live;
         reply=new SpeakReply{speech="What do you enjoy about living in your hometown?",translation="你喜欢家乡的哪些方面？"};
         AddLine(false,"Where did you grow up?","你在哪里长大？");
@@ -57,6 +77,9 @@ public sealed partial class SpeakApp
             Shot("close-"+i,0,0,14,"smile",.8f,.05f);
             Shot("rest-"+i,4,0,28,"neutral",1,0);
         }
+        ShowExaminer(0);
+        Shot("cover",3.7f,-10,37,"welcome",.75f,.2f);
+        Shot("room",2,-10,64,"listen",1.75f,0);
         cam.targetTexture=null;DestroyImmediate(rt);DestroyImmediate(bitmap);
     }
 }

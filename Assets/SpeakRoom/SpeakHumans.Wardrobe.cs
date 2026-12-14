@@ -6,9 +6,19 @@ public partial class SpeakHumans
 {
     Material CoatFabric()
     {
-        if(Actor==1) return Dye("203655");
-        if(Actor==2) return Dye("74304D");
-        if(Actor!=3) return Dye("1B4D51");
+        if(Actor!=3)
+        {
+            var shade=Paint(Actor switch {1=>"203655",2=>"74304D",_=>"1B4D51"});
+            var cloth=Painted("Woven jacket",256,256,(u,v)=>{
+                float fiber=Sin((u+v)*PI*110)*Cos(PI*v*126);
+                float dye=PerlinNoise(19*u,15*v)-.5f;
+                float weave=PerlinNoise(137*u,142*v)-.5f;
+                float chalk=Actor==1?.093f*Pow(Abs(Cos(PI*u*38)),22):0;
+                return shade*(.986f+.034f*fiber+.109f*dye+.105f*weave+chalk);
+            });
+            cloth.SetFloat("_Smoothness",Actor==2?.27f:.14f);
+            return cloth;
+        }
 
         // Alternate the direction of the twill every half-repeat. Mipmaps
         // average the threads into a warm wool colour at conversation distance.
