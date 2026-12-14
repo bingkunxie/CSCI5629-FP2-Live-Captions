@@ -63,10 +63,9 @@ public sealed partial class SpeakApp : MonoBehaviour
         transform.position=new Vector3(0,1.18f,1.93f);
         var room=new GameObject("Interview studio").AddComponent<SpeakRoomEnvironment>();
         room.Build(oakShader);
-        humans=new GameObject("Participants").AddComponent<SpeakHumans>();
-        humans.DeskSurface=room.DeskSurface;
-        humans.LeftHandModel=leftHandModel;humans.RightHandModel=rightHandModel;
-        humans.Build(head,left,right,voice);
+        deskSurface=room.DeskSurface;
+        lastActor=PlayerPrefs.GetInt("SpeakRoom.LastExaminer",-1);
+        ShowExaminer(actor);
         CreateUI();
         Debug.Log("[SpeakRoom] Setup ready");
         Draw();
@@ -123,18 +122,21 @@ public sealed partial class SpeakApp : MonoBehaviour
         if(old!=null){old.Cancel();old.Dispose();}
     }
     bool Current(CancellationToken token)=>request!=null && request.Token==token;
-    SpeakInterview NewBrain()=>new SpeakInterview(mandarin,Exam,Levels[level],Personas[persona],mock,zh);
+    SpeakInterview NewBrain()=>new SpeakInterview(mandarin,Exam,Levels[level],Personas[persona],mock,zh)
+        { VoiceId=(mandarin?ChineseVoices:EnglishVoices)[actor] };
     async void Prepare()
     {
         if(string.IsNullOrWhiteSpace(Exam)){view=View.Custom;Draw();return;}
         error=answer=feedback="";
         answers=page=0; hidden=captions==2; paused=manual=false;
         ResetTranscript();
+        if(!assigned){ChooseExaminer();assigned=true;}
         brain=NewBrain();
         view=View.Preparing; Draw();
         var token=Begin();
         try
         {
+            ShowExaminer(actor);
             var opening=await brain.Ask("",token);
             if(!Current(token))return;
             reply=opening;
@@ -155,6 +157,10 @@ public sealed partial class SpeakApp : MonoBehaviour
             error=L("Allow microphone access, then start.","请允许麦克风访问，然后开始。");Draw();return;
         }
 #endif
+        lastActor=actor;
+        PlayerPrefs.SetInt("SpeakRoom.LastExaminer",actor);
+        PlayerPrefs.Save();
+        assigned=false;
         running=true;
         humans.Persona=Personas[persona];
         AddLine(false,reply.speech,reply.translation);
@@ -216,7 +222,7 @@ public sealed partial class SpeakApp : MonoBehaviour
         }
     }
     byte[] pendingWav;
-    bool retryQuestion, finishing;
+    bool retryQuestion, finishing, assigned;
     async Task Next(CancellationToken token)
     {
         retryQuestion=true;

@@ -3,13 +3,16 @@ using static UnityEngine.Mathf;
 
 public partial class SpeakHumans : MonoBehaviour
 {
+    public int Actor {get;set;}
     public bool Listening {get;set;}
     public string Persona {get;set;} = "Professional";
     Transform head,neck,student,torso;
     AudioSource voice;
     readonly float[] samples=new float[256];
     readonly Arm[] exam=new Arm[2],learner=new Arm[2];
-    Material suit,knit,linen,trousers;
+    Material suit,knit,linen,trousers,examinerShirt;
+    string ExaminerTone => Actor switch { 1=>"B77954", 2=>"E6AD89", 3=>"C98F70", _=>"D99B78" };
+    float ShoulderWidth => Actor switch { 1=>.191f, 2=>.159f, 3=>.181f, _=>.165f };
     const float SeatZ=2.006f;
 
     public void Build(Transform head, Transform left, Transform right, AudioSource voice)
@@ -17,12 +20,13 @@ public partial class SpeakHumans : MonoBehaviour
         if(neck) return;
         this.head=head;
         this.voice=voice;
-        skin=Dye("D99B78",.19f);
-        hair=Dye("3A2425",.28f);
+        skin=Dye(ExaminerTone,.19f);
+        hair=Dye(Actor switch { 1=>"201A1B", 2=>"221C23", 3=>"9D9A91", _=>"3A2425" },.28f);
         gold=Dye("E7BD70",.66f);
-        suit=Dye("1B4D51");
+        suit=CoatFabric();
         knit=Dye("526784");
         linen=Dye("F5E7D3");
+        examinerShirt=Actor switch { 1=>Dye("D8E6F2"), 2=>Dye("F5DFCA"), 3=>Dye("244342"), _=>linen };
         trousers=Dye("293445");
         var seat=Joint(transform,"Examiner",P(0,0,SeatZ));
         MakeLegs(seat);
@@ -75,6 +79,7 @@ public partial class SpeakHumans : MonoBehaviour
             Section(1.092f,.044f,.047f,.002f), Section(1.117f,.042f,.046f,-.002f),
             Section(1.144f,.046f,.050f,.001f), Section(1.172f,.053f,.055f,.006f)
         };
+        if(Actor is >=1 and <=3) FitCoat(sections);
         Vector4 Cut(float row)=>Spline(sections,row/(sections.Length-1));
         Vector3 Front(float x,float row,float depth)
         {
@@ -82,11 +87,20 @@ public partial class SpeakHumans : MonoBehaviour
             return P(x,p.x,p.w-p.z*Sqrt(Max(0,1-x*x/(p.y*p.y)))-depth);
         }
         // Mild shading beneath the jaw also reads on devices without real-time shadows.
-        var complexion=Painted("Neck",8,64,(u,v)=>Color.Lerp(Paint("D99B78"),Paint("98543E"),SmoothStep(0,.68f,(v-.58f)*3.1f)));
+        var baseTone=Paint(ExaminerTone);
+        var shade=Paint(Actor switch { 1=>"723E2C", 2=>"B56F55", 3=>"844F3A", _=>"98543E" });
+        var complexion=Painted("Neck",8,64,(u,v)=>Color.Lerp(baseTone,shade,SmoothStep(0,.68f,(v-.58f)*3.1f)));
         Surface(body,"Neck and clavicle",complexion,40,36,(u,v)=>{
             var p=Cut(Lerp(4.9f,14,v));
             return P(Sin(2*PI*u)*p.y,p.x,p.w-Cos(2*PI*u)*p.z);
         },false,true);
+
+        if(Actor is >=1 and <=3)
+        {
+            TailoredCoat(body,Cut,Front);
+            Batch(body);
+            return;
+        }
 
         float Opening(float row)=>Max(0,.0095f*(row-1.95f));
         Surface(body,"Open blazer",suit,56,48,(u,v)=>{

@@ -1,3 +1,11 @@
+# SpeakRoom VR
+
+This branch contains two Quest 3 experiences. **SpeakRoom VR** is a seated bilingual interview simulator with a rotating cast of four animated examiners. Practice in English or Mandarin, respond by voice, review a scrolling transcript, and get coaching based on your own answers. The earlier **FP2 Live Captions** scene overlays translated speech on Quest passthrough.
+
+For the interview, open `Assets/Scenes/SpeakRoom.unity` in Unity 6000.6.0f1 and follow the [SpeakRoom build, test and device guide](docs/SpeakRoom.md). Both experiences require authorized UMN AI Gateway access for online features. The legacy releases below predate the interview simulator.
+
+## FP2 meeting prototype
+
 **v0.11.2 · Second five-round workflow review**
 
 [按会议流程查看 79 张截图](docs/Screenshots.md) · [下载离线图册](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/download/v0.11.2-second-pass/FP2-UI-v0.11.2.zip)

@@ -1,0 +1,317 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+public partial class SpeakHumans
+{
+    // Use the same relief field for the face, the moving features and the depth
+    // cache. This keeps the lip edges and eyelid rims attached through a smile.
+    float PortraitRelief(float x,float y)
+    {
+        float a=Abs(x);
+        if(Actor==1)
+            return .0037f*G(a-.015f,y+.037f,.006f,.006f)
+                +.0037f*G(a-.008f,y+.033f,.007f,.008f)
+                -.0038f*G(x,y+.012f,.008f,.022f)
+                +.0022f*G(x,y+.065f,.032f,.021f)
+                +.0021f*G(a-.031f,y-.013f,.028f,.009f)
+                +.0031f*G(a-.019f,y+.090f,.022f,.014f);
+        if(Actor==2)
+            return -.0038f*G(x,y+.022f,.010f,.022f)
+                -.0024f*G(a-.014f,y+.037f,.007f,.007f)
+                +.0014f*G(x,y+.030f,.009f,.007f)
+                +.0022f*G(a-.044f,y+.023f,.022f,.020f)
+                -.0016f*G(a-.025f,y-.014f,.024f,.009f)
+                -.0013f*G(x,y+.089f,.020f,.014f);
+        return .0054f*G(x,y+.023f,.0098f,.030f)
+            +.0035f*G(x,y+.040f,.009f,.006f)
+            +.0028f*G(a-.014f,y+.039f,.0054f,.0063f)
+            +.0018f*G(a-.028f,y-.011f,.023f,.009f)
+            -.0012f*G(a-.032f,y+.010f,.023f,.005f)
+            -.0012f*G(a-.020f+.52f*(y+.044f),y+.048f,.004f,.014f)
+            +.0036f*G(a-.032f,y+.076f,.024f,.026f)
+            +.0052f*G(x,y+.096f,.029f,.018f);
+    }
+
+    Color PortraitColor(Color c,float x,float y,float u,float v)
+    {
+        if(Actor==2)
+        {
+            c*=new Color(230f/221,173f/161,137f/127);
+            c=Color.Lerp(c,Paint("A04A46"),.18f*G(x-.047f,y+.023f,.017f,.012f));
+            return Color.Lerp(c,Paint("673D38"),.28f*SmoothStep(0,1,(y-.019f)/.026f));
+        }
+        bool silver=Actor==3;
+        c*=silver?new Color(201f/221,143f/161,112f/127):new Color(183f/221,121f/161,84f/127);
+        if(silver)
+        {
+            float temple=x-.045f;
+            float crow=G(temple-.009f,y+.003f+temple*.27f,.009f,.00095f)
+                      +G(temple-.009f,y+.006f+temple*.53f,.008f,.001f);
+            float furrow=y+.012f-.32f*Abs(x-.033f);
+            float forehead=y-.030f-.003f*Cos(x*115);
+            float wrinkle=.19f*crow+.16f*G(x-.032f,furrow,.017f,.0015f)
+                +.12f*(G(x,forehead,.037f,.0012f)+G(x,forehead-.008f,.033f,.0012f));
+            c=Color.Lerp(c,Paint("713830"),wrinkle);
+        }
+        // The cheek line curves down to the corners of the mouth. Pigment is
+        // embedded in the skinned surface so it follows speech and chin motion.
+        float n=PerlinNoise(u*139,v*201);
+        float edge=-.074f+.058f*Pow(x/.068f,1.85f)+.003f*Sin(x*112);
+        float whiskers=SmoothStep(0,1,(edge-y+(n-.5f)*.006f+.004f)/.011f);
+        float moustache=G(x-.011f,y+.051f-.22f*(x-.011f),.013f,.0052f)
+            +.62f*G(x-.023f,y+.057f,.004f,.010f);
+        float beard=Clamp01(whiskers+moustache+.71f*G(x,y+.073f,.009f,.005f));
+        if(!silver) return Color.Lerp(c,Paint("392124"),beard*(.16f+.30f*n));
+        float comb=u+Sign(u-.5f)*(.055f*Sin(y*47)+x*y*8);
+        float fiber=.50f*PerlinNoise(comb*141,v*28)+.061f*Sin(1131*comb+4*n)+.31f*n+.05f;
+        Color salt=Color.Lerp(Paint("514846"),Paint("BFB3A6"),fiber+.10f*G(x,y+.09f,.027f,.023f));
+        return Color.Lerp(c,salt,.94f*beard);
+    }
+
+    void PortraitHair(Transform parent)
+    {
+        if(Actor==1) TexturedCrop(parent);
+        else
+        {
+            Spectacles(parent);
+            if(Actor==2) Bob(parent);
+            else SilverPart(parent);
+        }
+    }
+
+    void Spectacles(Transform parent)
+    {
+        bool round=Actor==2;
+        var rim=Dye(round?"48282B":"343B41",.42f);
+        var metal=round?gold:Dye("AAA9A2",.68f);
+        float width=round?.0247f:.0259f,height=round?.0202f:.0172f;
+        float center=round?.033f:.034f;
+        float power=round?.93f:.64f;
+        float Bend(float x)=>-.019f+.013f*Pow(x/.061f,2);
+        float Warp(float q)=>Sign(q)*Pow(Abs(q),power);
+        for(int i=0;i<2;i++)
+        {
+            int s=2*i-1;
+            Vector3 Frame(float q)
+            {
+                float a=q*2*PI;
+                float y=Warp(Sin(a)),x=Warp(Cos(a));
+                float px=center+width*x*(1+.057f*y);
+                float py=-.002f+y*height+(round?.003f:.0009f)*x;
+                return P(s*px,py,Bend(px)-.097f*py);
+            }
+            Sweep(parent,"Eyeglass rim",rim,Frame,t=>(round?.00103f:.00132f)+.00042f*Sin(t*PI*2),56,8);
+            Sweep(parent,"Browline",rim,t=>Frame(.035f+.425f*t)+P(0,.00052f,-.00035f),
+                t=>.00137f*Pow(Max(0,Sin(PI*t)),.33f),24);
+            var corner=Frame(.031f);
+            var hinge=P(s*.068f,.004f,.0002f);
+            Line(parent,"Hinge",rim,.00148f,corner,hinge);
+            Oval(parent,"Rivet",metal,Vector3.Lerp(corner,hinge,.56f)+P(0,0,-.00134f),P(.0017f,.00074f,.00052f),10);
+            Line(parent,"Temple arm",rim,.00155f,hinge,P(s*.075f,.006f,.033f),
+                P(s*.078f,.012f,.066f),P(s*.075f,-.004f,.092f));
+            var pad=Frame(.522f);
+            Line(parent,"Pad mount",metal,.00066f,pad,P(s*.0095f,-.009f,-.005f));
+            Oval(parent,"Nose pad",metal,P(s*.0095f,-.009f,-.005f),P(.00135f,.0037f,.0021f),12);
+        }
+        Sweep(parent,"Bridge",round?metal:rim,t=>{
+            float f=2*t-1;
+            return P(f*(center-width+.0013f),.005f-.0036f*f*f,-.0197f+.0011f*f*f);
+        },t=>round?.00104f:.00153f);
+    }
+
+    void Hairline(Transform parent,System.Func<float,float,Vector3> cap)
+    {
+        Surface(parent,"Hairline",hair,112,6,(u,v)=>{
+            var edge=cap(u,0);
+            var root=P(edge.x*.67f,edge.y+.011f,Lerp(.081f,edge.z,.60f));
+            var p=Vector3.Lerp(root,edge,v);
+            p.y-=.0045f*Sin(PI*v);
+            return p;
+        },false,true);
+    }
+
+    void TexturedCrop(Transform parent)
+    {
+        // Rotate the sampling plane around the head. Adjacent rows share tufts
+        // at the seam and the offsets disappear naturally at the crown.
+        float Tufts(float a,float b)
+        {
+            float x=Sin(a)*Cos(b),z=Cos(a)*Cos(b),y=Sin(b);
+            float coarse=PerlinNoise(8*x+3*y+16,7*z+5*y+15);
+            float tight=PerlinNoise(19*x+13*y+30,21*z-14*y+40);
+            return .69f*coarse+.31f*tight;
+        }
+        Vector3 Cap(float u,float v)
+        {
+            float a=(u-.5f)*2*PI;
+            float temple=G(Abs(a)-1.02f,0,.225f,1);
+            float edge=.001f+.056f*Cos(a)-.004f*Cos(2*a)+.010f*temple
+                        -.015f*G(Abs(a)-1.37f,0,.145f,1);
+            edge+=.008f*(Tufts(a,edge/.14f)-.5f);
+            float b=Lerp(Asin(edge/.125f),PI*.5f,v);
+            float curls=Tufts(a,b)-.5f;
+            float taper=SmoothStep(0,1,v*3.8f);
+            float grain=PerlinNoise(36*Sin(a)*Cos(b)+21*Sin(b)+60,35*Cos(a)*Cos(b)+39*Sin(b)+70);
+            float lift=(.008f+.012f*taper)*curls+.006f*taper+.004f*(grain-.5f);
+            return P((.081f+lift+.008f*Sin(b))*Sin(a)*Cos(b),(.125f+lift)*Sin(b),
+                     .084f-(.106f+lift)*Cos(a)*Cos(b));
+        }
+        var crop=Painted("Soft black curls",384,192,(u,v)=>{
+            float a=(u-.5f)*2*PI;
+            float b=Lerp((.001f+.056f*Cos(a))/.125f,PI*.5f,v);
+            float coarse=Tufts(a,b);
+            float small=PerlinNoise(u*146,v*72);
+            float fibers=Sin(800*u+17*Sin(102*v)+11*coarse);
+            Color c=Color.Lerp(Paint("0D0A0E"),Paint("4D3633"),-.16f+.55f*coarse+.47f*small+.115f*fibers);
+            return Color.Lerp(c,Paint("684439"),.32f*G(v,0,.053f,1));
+        });
+        crop.SetFloat("_Smoothness",.19f);
+        Surface(parent,"Tapered curls",crop,176,84,Cap,false,true);
+        Hairline(parent,Cap);
+        for(int s=-1;s<=1;s+=2)
+            Sweep(parent,"Sideburn",hair,t=>P(s*(.065f+.010f*Sin(2.07f*t)),.046f-.062f*t,.039f+.013f*t),
+                t=>.0067f*Sin(PI*Pow(t,.88f)));
+    }
+
+    void Bob(Transform parent)
+    {
+        // Longitudinal streaks and the highlights above the temples follow the
+        // curve of each section from its tip to the part.
+        var ink=Painted("Ink black silk",512,128,(u,v)=>{
+            float f=u+.008f*Sin(4*PI*u+4*v)+.006f*Cos(8*v+u*13);
+            float threads=.07f*Sin(1682*f)+.053f*Cos(913*f)+.075f*Sin(297*f+.56f*Sin(113*f));
+            float gloss=G(v-.49f-.05f*Sin(11*u),0,.139f,1);
+            float tone=.18f+.07f*Sin(90*f)+threads+.21f*gloss+.14f*PerlinNoise(f*176,6*v);
+            return Color.Lerp(Paint("100E16"),Paint("59414A"),tone);
+        });
+        ink.SetFloat("_Smoothness",.34f);
+        // Open lower shell from one cheek around the nape to the other cheek.
+        // At the shoulder the ends tuck under and turn slightly toward the face.
+        Vector3 Curtain(float u,float v)
+        {
+            float a=Lerp(.876f,2*PI-.876f,u);
+            float tip=-.158f+.012f*Cos(a)+.005f*Sin(14*a)+.003f*Cos(32*a);
+            float y=Lerp(tip,.055f,v);
+            float swing=Sin(PI*v);
+            float wave=.0015f*Sin(24*a+3*v+.4f*Sin(a*8));
+            float width=.0893f+.012f*swing+.0055f*Sin(2*PI*v)+wave-.008f*SmoothStep(0,1,(v-.88f)/.12f);
+            float length=.113f+.009f*swing+wave;
+            float angle=a-.152f*Sin(a)*(1-v)+.085f*Sin(a)*swing;
+            return P(width*Sin(angle),y,.081f-length*Cos(angle)-.008f*(1-v));
+        }
+        Surface(parent,"Bob",ink,112,38,Curtain);
+        Surface(parent,"Underlayer",hair,80,20,(u,v)=>{
+            var p=Curtain(u,v);
+            return P(.82f*p.x,p.y+.004f,.081f+(p.z-.081f)*.8f);
+        },true);
+        Surface(parent,"Turned ends",hair,112,6,(u,v)=>{
+            var p=Curtain(u,0);
+            var q=P(.82f*p.x,p.y+.004f,.081f+(p.z-.081f)*.8f);
+            return Vector3.Lerp(q,p,v)-Vector3.up*.003f*Sin(PI*v);
+        });
+        // Dome with the short fringe cut above the brows. Profile at the rear
+        // follows the upper edge of the curtain for a continuous silhouette.
+        Vector3 Crown(float u,float v)
+        {
+            float a=(u-.5f)*PI*2;
+            float side=SmoothStep(0,1,(Abs(a)-.68f)/.23f);
+            float hem=.029f+.0048f*Cos(4*a-.67f)+.0019f*Sin(23*a)+.001f*Cos(46*a);
+            float y0=Lerp(hem,.043f,side);
+            float b=Lerp(Asin(y0/.143f),.5f*PI,v);
+            float ripple=(.0015f*Sin(32*a+5*v)+.0012f*Sin(17*a-2*v))*Cos(b);
+            float lift=.002f*Sin(PI*v)+ripple;
+            return P((.094f+lift)*Sin(a)*Cos(b)-.008f*Pow(Sin(b),3),(.143f+lift)*Sin(b),
+                .081f-(.121f+lift)*Cos(a)*Cos(b)+.008f*(1-side)*(1-v));
+        }
+        Surface(parent,"Fringe and crown",ink,144,46,Crown,false,true);
+        Hairline(parent,Crown);
+        for(int s=-1;s<=1;s+=2)
+        {
+            float margin=s>0?0:1;
+            Surface(parent,"Face framing lock",ink,12,38,(u,v)=>{
+                var p=Curtain(margin+s*.040f*u,v);
+                float bulge=.0032f*Sin(PI*u);
+                p.x+=s*(bulge-.006f*(1-u));
+                p.z-=.0044f*(1-u)+bulge;
+                p.y+=.014f*(1-u)*(1-v);
+                return p;
+            },s<0);
+            Surface(parent,"Fold",hair,6,28,(u,v)=>{
+                var p=Curtain(margin,v);
+                var q=P(.82f*p.x,p.y+.004f,.081f+(p.z-.081f)*.8f);
+                return Vector3.Lerp(q,p,u)-P(0,0,.004f*Sin(PI*u));
+            },s<0);
+            for(int j=0;j<3;j++)
+            {
+                float k=j;
+                Sweep(parent,"Wisp",hair,t=>{
+                    var p=Curtain(margin+s*.0045f*k,t);
+                    p.x-=s*(.009f+.002f*k)*Sin(PI*t);
+                    p.z-=.007f*Sin(PI*t);
+                    p.y+=.009f*(k+1)*(1-t);
+                    return p;
+                },t=>(.0015f-.00038f*k)*Sin(PI*t),26,6);
+            }
+        }
+        for(int i=0;i<12;i++)
+        {
+            float u=.382f+.021f*i;
+            Sweep(parent,"Fringe strand",hair,t=>{
+                var p=Crown(u+.012f*t+.003f*Sin(7*t),t*.43f);
+                p.y-=(.0035f+.0023f*Sin(91*u))*(1-t);
+                p.z-=.00084f*Sin(PI*t);
+                return p;
+            },t=>.00068f*Sin(PI*t),14,5);
+        }
+    }
+
+    void SilverPart(Transform parent)
+    {
+        float Stream(float u,float v)
+        {
+            float a=(u-.5f)*2*PI;
+            return u+.082f*Sin(2.9f*v)*Cos(a*.78f)+.034f*Sin(a*2+v*4);
+        }
+        var silver=Painted("Salt and pepper",512,128,(u,v)=>{
+            float f=Stream(u,v);
+            float fibers=.13f*Sin(1344*f)+.105f*Sin(854*f+3*v)+.066f*Cos(527*f);
+            float wave=.075f*Sin(163*f+.42f*Cos(19*f));
+            float t=.35f+fibers+wave+.22f*v+.18f*PerlinNoise(144*f,5*v);
+            t+=.19f*G(Abs(u-.5f)-.23f,v-.15f,.069f,.19f);
+            return Color.Lerp(Paint("433E3E"),Paint("EBE5DA"),t);
+        });
+        silver.SetFloat("_Smoothness",.27f);
+        Vector3 Cap(float u,float v)
+        {
+            float a=(u-.5f)*2*PI;
+            float recede=G(Abs(a)-.68f,0,.38f,1);
+            float edge=.003f+.065f*Cos(a)+.013f*recede-.011f*G(Abs(a)-1.35f,0,.135f,1);
+            float b=Lerp(Asin(edge/.136f),PI*.5f,v);
+            float f=Stream(u,v);
+            float sweep=.009f*G(a+.35f,v-.36f,.91f,.46f);
+            float lift=(sweep+.00105f*Sin(163*f+.42f*Cos(19*f))
+                        -.0047f*G(f-.613f,v-.15f,.009f,.41f))*Cos(b);
+            float trim=.0046f*G(Abs(a)-.88f,v,.47f,.14f);
+            return P((.085f+lift-trim)*Sin(a)*Cos(b)-.007f*Pow(Sin(b),3),
+                    (.136f+lift)*Sin(b),.085f-(.107f+lift-trim)*Cos(a)*Cos(b));
+        }
+        Surface(parent,"Silver side part",silver,128,48,Cap,false,true);
+        Hairline(parent,Cap);
+        for(int s=-1;s<=1;s+=2)
+        {
+            Sweep(parent,"Grey temple",hair,t=>P(s*(.066f+.011f*Sin(2.13f*t)),.049f-.075f*t,.039f+.015f*t),
+                t=>.0075f*Sin(PI*Pow(t,.86f)),18);
+            for(int i=0;i<6;i++)
+            {
+                float start=.51f+s*(.028f*i+.016f);
+                Sweep(parent,"Combed lock",hair,t=>{
+                    float q=start-.063f*t-.009f*Sin(PI*t);
+                    var p=Cap(q,.012f+.71f*t);
+                    p.z-=.0015f*Sin(PI*t);
+                    p.y+=.00083f*Sin(PI*t);
+                    return p;
+                },t=>.00136f*Sin(t*PI),24,6);
+            }
+        }
+    }
+}

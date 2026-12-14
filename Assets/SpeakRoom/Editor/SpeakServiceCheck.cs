@@ -27,8 +27,14 @@ public static class SpeakServiceCheck
                 if(transcript.Length<5)throw new Exception("Empty transcription");
                 var follow=await bot.Ask(transcript,token);
                 if(string.IsNullOrWhiteSpace(follow.answerTranslation)||follow.speech==q.speech)throw new Exception("No follow-up");
-                var feedback=await bot.Feedback(token);
-                if(feedback.Length<15||feedback.Contains("unavailable")||feedback.Contains("暂时无法"))throw new Exception("No feedback");
+                foreach(bool zh in new[]{false,true})
+                {
+                    bot.SetUI(zh);
+                    var feedback=await bot.Feedback(token);
+                    if(feedback.Length<15||feedback.Contains("unavailable")||feedback.Contains("暂时无法")||feedback.Contains("Local practice")||feedback.Contains("本地练习"))
+                        throw new Exception("No model feedback");
+                    Debug.Log("[SpeakRoom] Live feedback passed. Mandarin practice="+chinese+" Chinese UI="+zh);
+                }
                 Debug.Log("[SpeakRoom] Synthetic audio, follow-up and feedback passed for "+(chinese?"Mandarin":"English"));
             }
             code=0;

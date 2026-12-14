@@ -49,6 +49,14 @@ public sealed partial class SpeakApp
         ScrollBoard(0,1);Shot("recent",-4,37,39);
         ScrollBoard(1,.46f);Shot("scroll",-4,37,39);
         HandMode(true);SwitchUI();ScrollBoard(-1,10);Shot("hands",9,14,69,"welcome",.82f,.3f);
+        Clear(ref surface);Clear(ref board);
+        for(int i=0;i<ExaminerNames.Length;i++)
+        {
+            ShowExaminer(i);
+            Shot("cast-"+i,4,0,27,new[]{"welcome","explain","listen","encourage"}[i],i==2?1.5f:.8f,i==2?0:.35f);
+            Shot("close-"+i,0,0,14,"smile",.8f,.05f);
+            Shot("rest-"+i,4,0,28,"neutral",1,0);
+        }
         cam.targetTexture=null;DestroyImmediate(rt);DestroyImmediate(bitmap);
     }
 }

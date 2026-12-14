@@ -79,7 +79,7 @@ public sealed partial class SpeakApp
         else if(view==View.Custom)CustomPanel();
         else if(view==View.Ready)
         {
-            Header(L("Your examiner is ready","考官准备就绪"));
+            Header(L("Your examiner is "+ExaminerNames[actor],"本次考官为 "+ExaminerNames[actor]));
             Label(surface,Value(1)+"   /   "+Value(0)+"   /   "+Value(5),0,69,993,88,36,accent,true,true);
             Label(surface,handsOnly?L("Speak after the examiner finishes. Pause to send your answer. Point and pinch to select controls.","考官说完后即可作答。停顿后自动提交，指向并捏合即可操作。"):L("Speak after the examiner finishes. Take a short pause to send your answer. You can also hold the left trigger while speaking.","考官说完后即可作答。停顿片刻会自动提交，也可以按住左扳机说话。"),0,-68,911,149,32,ink,false,true);
             Label(surface,error,0,-188,968,61,27,accent,false,true);

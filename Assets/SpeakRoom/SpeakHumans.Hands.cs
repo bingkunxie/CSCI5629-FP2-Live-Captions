@@ -18,12 +18,12 @@ public partial class SpeakHumans
         readonly SkinnedMeshRenderer previewSkin;
         readonly Mesh preview;
 #endif
-        public HandRig(SpeakHumans owner,GameObject model,Transform parent,int side)
+        public HandRig(SpeakHumans owner,GameObject model,Transform parent,int side,Material complexion)
         {
             this.side=side;
             var instance=Instantiate(model,parent,false);
             var renderer=instance.GetComponentInChildren<SkinnedMeshRenderer>();
-            renderer.sharedMaterial=owner.skin;
+            renderer.sharedMaterial=complexion;
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             const string prefix="XRHand_";
             foreach(var bone in instance.GetComponentsInChildren<Transform>())
@@ -54,7 +54,7 @@ public partial class SpeakHumans
                 var still=Joint(renderer.transform,"Hand preview");
                 still.gameObject.AddComponent<MeshFilter>().sharedMesh=preview;
                 var display=still.gameObject.AddComponent<MeshRenderer>();
-                display.sharedMaterial=owner.skin;
+                display.sharedMaterial=complexion;
                 display.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.enabled=false;
             }
@@ -168,20 +168,27 @@ public partial class SpeakHumans
         var arm=new Arm{controller=device,side=s,upper=Joint(transform,"Upper sleeve"),
             lower=Joint(transform,"Forearm"),hand=Joint(transform,"Hand")};
         var cloth=examiner?suit:knit;
-        Loft(arm.upper,"Sleeve",cloth,Section(-.17f,.002f,.002f),Section(-.106f,.042f,.042f),
+        var complexion=examiner?skin:Dye("D99B78",.19f);
+        var upper=Loft(arm.upper,"Sleeve",cloth,Section(-.17f,.002f,.002f),Section(-.106f,.042f,.042f),
             Section(.03f,.055f,.055f),Section(.39f,.054f,.054f),Section(.88f,.047f,.047f),
             Section(1.062f,.039f,.039f),Section(1.14f,.001f,.001f));
-        Loft(arm.lower,"Sleeve",cloth,Section(-.14f,.002f,.002f),Section(-.06f,.041f,.041f),
+        var lower=Loft(arm.lower,"Sleeve",cloth,Section(-.14f,.002f,.002f),Section(-.06f,.041f,.041f),
             Section(.17f,.048f,.048f),Section(.49f,.043f,.043f),Section(.85f,.037f,.037f),
             Section(.895f,.037f,.037f),Section(.914f,.034f,.034f),Section(.917f,.027f,.027f));
-        Loft(arm.lower,"Cuff",linen,Section(.857f,.032f,.032f),Section(.921f,.034f,.034f),
+        Loft(arm.lower,"Cuff",examiner?examinerShirt:linen,Section(.857f,.032f,.032f),Section(.921f,.034f,.034f),
             Section(.966f,.034f,.034f),Section(.977f,.032f,.032f),Section(.977f,.019f,.019f));
-        Loft(arm.lower,"Wrist",skin,Section(.931f,.025f,.025f),Section(.98f,.024f,.024f),
+        Loft(arm.lower,"Wrist",complexion,Section(.931f,.025f,.025f),Section(.98f,.024f,.024f),
             Section(1.012f,.022f,.022f),Section(1.05f,.001f,.001f));
-        // The examiner faces the learner, so positive world X is her left.
+        // The examiner faces the learner, so positive world X is their left.
         int side=examiner?-s:s;
-        if(examiner) arm.hand.localScale=Vector3.one*.92f;
-        arm.fingers=new HandRig(this,side<0?LeftHandModel:RightHandModel,arm.hand,side);
+        if(examiner)
+        {
+            float breadth=Actor switch { 1=>1.15f, 2=>.96f, 3=>1.10f, _=>1 };
+            upper.localScale=P(breadth,1,breadth);
+            lower.localScale=P(Lerp(1,breadth,.48f),1,Lerp(1,breadth,.48f));
+            arm.hand.localScale=Vector3.one*(Actor switch { 1=>1f, 2=>.91f, 3=>.98f, _=>.92f });
+        }
+        arm.fingers=new HandRig(this,side<0?LeftHandModel:RightHandModel,arm.hand,side,complexion);
         arm.Flex(0);
         return arm;
     }

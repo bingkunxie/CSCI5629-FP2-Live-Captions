@@ -206,7 +206,7 @@ public partial class SpeakHumans
         }
         // Two-link inverse kinematics maintains sleeve lengths during a lean.
         const float upper=.296f,lower=.263f;
-        var shoulder=torso.TransformPoint(P(s*.165f,.984f,-.001f-.006f*lift));
+        var shoulder=torso.TransformPoint(P(s*ShoulderWidth,.984f,-.001f-.006f*lift));
         var axis=wrist-shoulder;
         float reach=Clamp(axis.magnitude,upper-lower+.001f,upper+lower-.001f);
         axis.Normalize();

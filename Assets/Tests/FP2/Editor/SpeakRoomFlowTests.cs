@@ -188,4 +188,35 @@ public class SpeakRoomFlowTests
         Assert.Greater((float)Get("boardOffset"),500);
         Assert.IsFalse((bool)Get("following"));
     }
+
+    [Test] public void CastRotatesWithoutRepeatsAndUsesDistinctVoicesInBothLanguages()
+    {
+        var en=new System.Collections.Generic.HashSet<string>();
+        var zh=new System.Collections.Generic.HashSet<string>();
+        for(int round=0;round<6;round++)
+        {
+            var actors=new System.Collections.Generic.HashSet<int>();
+            for(int i=0;i<4;i++)
+            {
+                int last=(int)Get("lastActor");
+                Call("ChooseExaminer");
+                int id=(int)Get("actor");
+                Assert.That(id,Is.InRange(0,3));
+                Assert.AreNotEqual(last,id);
+                Assert.IsTrue(actors.Add(id));
+                Set("lastActor",id);
+                string Voice(bool cn)
+                {
+                    Set("mandarin",cn);
+                    object service=type.GetMethod("NewBrain",Flags).Invoke(app,null);
+                    return (string)service.GetType().GetProperty("VoiceId").GetValue(service);
+                }
+                en.Add(Voice(false));zh.Add(Voice(true));
+                Assert.That((int)Get("actor"),Is.EqualTo(id));
+            }
+        }
+        Assert.That(en.Count,Is.EqualTo(4));Assert.That(zh.Count,Is.EqualTo(4));
+        Assert.IsTrue(en.All(id=>id.StartsWith("en-")));
+        Assert.IsTrue(zh.All(id=>id.StartsWith("zh-")));
+    }
 }
