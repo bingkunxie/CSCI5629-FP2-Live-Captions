@@ -17,7 +17,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     [SerializeField] private TMP_Text modeText;
     [SerializeField] private ThumbsUpEffects gestures;
     [SerializeField] private AudioSource voiceOutput;
-    [SerializeField] private TranslationDirection direction = TranslationDirection.MandarinToEnglish;
+    [SerializeField] private TranslationDirection direction = TranslationDirection.EnglishToMandarin;
     private MandarinCaptionGateway gateway;
     private TranslatedVoice voice;
     private AudioClip speechClip;

@@ -7708,7 +7708,7 @@ MonoBehaviour:
   modeText: {fileID: 1999913091}
   gestures: {fileID: 664463740}
   voiceOutput: {fileID: 664463741}
-  direction: 0
+  direction: 1
   maxRecordingSeconds: 15
   sampleRate: 16000
 --- !u!4 &664463739
