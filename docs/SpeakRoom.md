@@ -11,6 +11,16 @@ Open Assets/Scenes/SpeakRoom.unity in Unity 6000.6.0f1. The scene builds the stu
 
 **Practice with AI** opens the room choice first. After choosing the environment, select the language and practice options. Use **Modes** on that screen to change who you talk to.
 
+## From a conversation to AI practice
+
+1. Ask the other person before saving or reusing their words. In **Talk to a person**, choose **Save for AI** when both lines are visible. This saves the displayed text pair on this headset. It works while captions are running or paused. Only a completed translation can be saved. A saved line is marked **Saved**.
+2. Choose **Back → Practice with AI**, then either room. On the setup screen choose the language you want to speak. **Saved lines** appears beside **Prepare interview** only when you have saved something.
+3. Browse with **Previous** and **Next**. Your practice language is on top. **More** pages through a long pair. Choose **Practice in English** or **Practice in Mandarin** to send that side of this one pair to the course AI service. The AI plays a conversation partner, asks a related question and follows up on your answer. The usual exam topic stays available when you return to setup. Level, session type, duration, voice style and whiteboard settings still apply.
+4. Use **Remove** and confirm to delete one pair. Removing the last pair restores the original setup screen.
+
+Saving uses the app's private files on the headset. This collection contains only the text pairs you select, with no audio, conversation history, timestamps or room data. Identical pairs are stored once, newest saves first. Up to 50 pairs fit, each side at most 1,024 UTF-16 code units. A full collection requires removing a pair before saving another. A read or write failure does not replace a damaged collection with an empty one. Saving adds no network request. Normal captioning still uses speech and translation services. During rehearsal the selected line is included with your AI questions and coaching, never with unrelated sessions. Test with sample text if you share a headset.
+
+
 ## AI room choice on Quest 3
 
 **Virtual room** opens the interview studio without a scan. To place an examiner in your surroundings, choose **Real room**.

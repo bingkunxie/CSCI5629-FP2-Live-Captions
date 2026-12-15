@@ -167,11 +167,13 @@ public sealed partial class SpeakApp
         t.enableAutoSizing=true;t.fontSizeMin=size*.76f;t.fontSizeMax=size;t.raycastTarget=false;
         t.overflowMode=TextOverflowModes.Ellipsis;return t;
     }
-    void Button(string text,float x,float y,float w,float h,Action hit,bool primary=false,float size=29)
+    Target Button(string text,float x,float y,float w,float h,Action hit,bool primary=false,float size=29)
     {
         var im=Block(surface,x,y,w,h,primary?mint:fog);
         Label(im.transform,text,0,1,w-14,h-6,size,ink,true,true);
-        targets.Add(new Target{image=im,rest=im.color,hit=hit});
+        var target=new Target{image=im,rest=im.color,hit=hit};
+        targets.Add(target);
+        return target;
     }
     void Clear(ref RectTransform r)
     {

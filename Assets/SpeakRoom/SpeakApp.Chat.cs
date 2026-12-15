@@ -34,7 +34,10 @@ public sealed partial class SpeakApp
             choosingRoom=true;
             view=View.Rooms;Draw();
         },false,36);
-        Label(surface,L("Choose a virtual room or your real surroundings.","选择虚拟房间或现实房间，再开始练习。"),0,-241,960,68,31,ink,false,true);
+        string hint=saved!=null && saved.Count>0?
+            L("Choose a room, then open Saved lines to practice.","选好房间，可打开“收藏句子”练习。"):
+            L("Choose a virtual room or your real surroundings.","选择虚拟房间或现实房间，再开始练习。");
+        Label(surface,hint,0,-241,960,68,31,ink,false,true);
     }
 
     void OpenChat()
@@ -86,7 +89,7 @@ public sealed partial class SpeakApp
     void StopChat()
     {
         listening=false;
-        repeatPhraseUntil=0;
+        saveNoticeUntil=repeatPhraseUntil=0;
         if(view==View.Chat)StopMic(false);
         conversation?.Dispose();
         conversation=null;
@@ -145,6 +148,7 @@ public sealed partial class SpeakApp
         surface.localPosition=new Vector3(0,-.36f,1.16f);
         surface.localRotation=Quaternion.Euler(17,0,0);
         Block(surface,0,0,1140,404,new Color(.024f,.077f,.086f,.89f));
+        saveAction=null;savedMark=null;
         chatStatus=Label(surface,"",0,158,1080,58,28,mint,false,true);
         chatTranslation=Label(surface,"",0,62,1070,128,45,paper,true,true);
         chatSource=Label(surface,"",0,-45,1068,82,31,fog,false,true);
@@ -157,20 +161,24 @@ public sealed partial class SpeakApp
             else Button(conversation!=null && conversation.CanRetry?L("Retry translation","重试翻译"):L("Start captions","开始字幕"),
                 337,-143,382,78,StartChat,true);
         }
+        RefreshSaveAction();
         UpdateChatText();
     }
 
     void UpdateChatText()
     {
         if(!chatStatus)return;
-        if(conversation!=null && conversation.Source.Length>0)
+        if(conversation!=null && conversation.Source.Length>0 &&
+            (lastSource!=conversation.Source || lastTranslation!=conversation.Translation))
         {
             lastSource=conversation.Source;
             lastTranslation=conversation.Translation;
+            RefreshSaveAction();
         }
         chatStatus.text=cameraFailed?L("Passthrough unavailable. Return and try again.","透视不可用，请返回后重试。"):
             !cameraReady?L("Starting passthrough…","正在开启透视…"):
             error.Length>0?error:
+            Now<saveNoticeUntil?saveNotice:
             !listening?L("Microphone off","麦克风已关闭"):
             conversation.Full && !recording?L("Catching up. Microphone paused.","正在处理字幕，收音暂时暂停。"):
             Now<repeatPhraseUntil?L("I couldn’t hear that. Please repeat.","没有听清，请再说一遍。"):

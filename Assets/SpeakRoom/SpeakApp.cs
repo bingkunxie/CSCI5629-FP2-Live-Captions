@@ -29,7 +29,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     string custom="", answer="", feedback="", error="";
     AudioClip prepared;
     CancellationTokenSource request;
-    enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary, Rooms, Scan, Place, Modes, Chat }
+    enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary, Rooms, Scan, Place, Modes, Chat, Saved }
     enum Turn { Thinking, Speaking, Wait, Listening, Transcribing, Failed }
     View view;
     Turn turn;
@@ -64,6 +64,7 @@ public sealed partial class SpeakApp : MonoBehaviour
         studio=new GameObject("Interview studio").AddComponent<SpeakRoomEnvironment>();
         studio.Build(oakShader);
         deskSurface=studio.DeskSurface;
+        LoadLines();
         lastActor=PlayerPrefs.GetInt("SpeakRoom.LastExaminer",-1);
         ShowExaminer(actor);
         CreateUI();
@@ -124,11 +125,11 @@ public sealed partial class SpeakApp : MonoBehaviour
         if(old!=null){old.Cancel();old.Dispose();}
     }
     bool Current(CancellationToken token)=>request!=null && request.Token==token;
-    SpeakInterview NewBrain()=>new SpeakInterview(mandarin,Exam,Levels[level],Personas[persona],mock,zh)
-        { VoiceId=(mandarin?ChineseVoices:EnglishVoices)[actor] };
+    SpeakInterview NewBrain()=>new SpeakInterview(mandarin,rehearsal.Length>0?"Conversation":Exam,Levels[level],Personas[persona],mock,zh)
+        { Rehearsal=rehearsal, VoiceId=(mandarin?ChineseVoices:EnglishVoices)[actor] };
     async void Prepare()
     {
-        if(string.IsNullOrWhiteSpace(Exam)){view=View.Custom;Draw();return;}
+        if(rehearsal.Length==0 && string.IsNullOrWhiteSpace(Exam)){view=View.Custom;Draw();return;}
         error=answer=feedback="";
         answers=page=0; hidden=captions==2; paused=manual=false;
         ResetTranscript();
@@ -147,7 +148,13 @@ public sealed partial class SpeakApp : MonoBehaviour
             if(clip==null)throw new Exception();
             prepared=clip;view=View.Ready;Draw();
         }
-        catch(Exception e){if(Current(token)){view=View.Setup;Failure(e);Draw();}}
+        catch(Exception e)
+        {
+            if(!Current(token))return;
+            view=rehearsal.Length>0?View.Saved:View.Setup;
+            rehearsal="";brain=null;reply=null;
+            Failure(e);Draw();
+        }
     }
     void StartSession()
     {
@@ -299,7 +306,7 @@ public sealed partial class SpeakApp : MonoBehaviour
         if(prepared!=null)Destroy(prepared);
         pendingWav=null;finishing=false;prepared=null;reply=null;brain=null;retryQuestion=running=paused=false;
         ResetTranscript();
-        error="";view=View.Setup;Draw();
+        rehearsal=error="";view=View.Setup;Draw();
     }
     void OnEnable()
     {

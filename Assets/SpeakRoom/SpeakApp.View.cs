@@ -24,7 +24,8 @@ public sealed partial class SpeakApp
     }
     int Index(int f)=>f switch{0=>mandarin?1:0,1=>exam,2=>level,3=>persona,4=>mock?1:0,5=>duration,_=>captions};
     string Title(int f)=>new[]{L("Practice language","练习语言"),L("Speaking task","口语任务"),L("Your level","当前水平"),L("Examiner","考官风格"),L("Session","模式"),L("Duration","时长"),L("Whiteboard","字幕板")}[f];
-    string Value(int f)=>f==1 && exam==Exams.Length-1 && custom.Length>0?custom:Choices(f)[Index(f)];
+    string Value(int f)=>f==1 && rehearsal.Length>0?L("Saved line","收藏句子"):
+        f==1 && exam==Exams.Length-1 && custom.Length>0?custom:Choices(f)[Index(f)];
     void Select(int i)
     {
         view=View.Setup;
@@ -59,6 +60,7 @@ public sealed partial class SpeakApp
         if(view==View.Modes){ModesPanel();return;}
         if(view==View.Rooms){RoomOptions();return;}
         if(view==View.Scan){ScanPanel();return;}
+        if(view==View.Saved){SavedPanel();return;}
         if(view==View.Setup)
         {
             Button(L("Modes","切换模式"),159,321,222,66,ShowModes);
@@ -71,7 +73,9 @@ public sealed partial class SpeakApp
             }
             Label(surface,L("Room","房间"),252,-112,476,44,26,accent,true);
             Button(realRoom?L("Real room","现实房间"):L("Virtual room","虚拟房间"),252,-167,476,68,()=>{choosingRoom=false;view=View.Rooms;Draw();});
-            Button(L("Prepare interview","准备面试"),0,-263,982,76,Prepare,true,33);
+            bool hasLines=saved!=null && saved.Count>0;
+            if(hasLines)Button(L("Saved lines","收藏句子")+" ("+saved.Count+")",-252,-263,476,76,()=>BrowseLine(0),false,31);
+            Button(L("Prepare interview","准备面试"),hasLines?252:0,-263,hasLines?476:982,76,Prepare,true,33);
             Label(surface,error.Length>0?error:handsOnly?L("Point with your right hand and pinch to select.","用右手指向选项，捏合拇指和食指选择。"):L("Point with the right controller and squeeze its trigger to select.","用右手柄指向选项，按右扳机选择。"),0,-340,1002,65,25,ink,false,true);
         }
         else if(view==View.Pick)
