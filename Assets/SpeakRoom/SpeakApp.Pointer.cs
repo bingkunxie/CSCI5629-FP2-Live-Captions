@@ -124,7 +124,8 @@ public sealed partial class SpeakApp
             if(new Plane(r.forward,r.position).Raycast(ray,out float d)&&d<=nearest+.005f&&r.rect.Contains(r.InverseTransformPoint(ray.GetPoint(d))))
             {nearest=d;hover=t;over=true;}
         }
-        if(valid && !waitForRelease) BoardDrag(ray,down,ref over,ref nearest);
+        if(view==View.Place)PlacePointer(ray,valid,down,ref over,ref nearest);
+        else if(valid && !waitForRelease) BoardDrag(ray,down,ref over,ref nearest);
         else dragging=false;
         foreach(var t in targets)t.image.color=valid && !dragging && t==hover?hoverColor:t.rest;
         beam.enabled=valid && (over || view!=View.Live || paused || down);
@@ -140,7 +141,10 @@ public sealed partial class SpeakApp
         var obj=new GameObject(title,typeof(RectTransform),typeof(Canvas));
         var r=(RectTransform)obj.transform;
         r.sizeDelta=new Vector2(width,height);
-        r.SetPositionAndRotation(position,Quaternion.Euler(rotation));r.localScale=Vector3.one*scale;
+        if(realRoom)
+            r.SetPositionAndRotation(menuOrigin+menuRotation*(position-Vector3.up*1.22f),menuRotation*Quaternion.Euler(rotation));
+        else r.SetPositionAndRotation(position,Quaternion.Euler(rotation));
+        r.localScale=Vector3.one*scale;
         var canvas=obj.GetComponent<Canvas>();canvas.renderMode=RenderMode.WorldSpace;canvas.worldCamera=head.GetComponent<Camera>();
         return r;
     }

@@ -105,9 +105,10 @@ public partial class SpeakHumans
         // Looking straight down shouldn't spin the torso and the seated legs.
         float yaw=Atan2(forward.x,forward.z)*Rad2Deg;
         float horizontal=Sqrt(forward.x*forward.x+forward.z*forward.z);
-        yaw=Clamp(yaw,-65,65)*.42f*InverseLerp(.03f,.47f,horizontal);
+        if(!inRoom)yaw=Clamp(yaw,-65,65)*.42f*InverseLerp(.03f,.47f,horizontal);
         seatedFacing=Quaternion.Euler(0,yaw,0);
         var origin=P(eye.x*.73f,(eye.y-1.22f)*.8f,eye.z*.73f)-seatedFacing*P(0,0,.072f);
+        if(inRoom)origin=eye-Vector3.up*1.22f-seatedFacing*P(0,0,.072f);
         student.SetPositionAndRotation(origin,seatedFacing*Quaternion.Euler(0,180,0));
         foreach(var arm in learner)
         {

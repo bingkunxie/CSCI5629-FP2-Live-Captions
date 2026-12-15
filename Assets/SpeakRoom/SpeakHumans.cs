@@ -28,10 +28,11 @@ public partial class SpeakHumans : MonoBehaviour
         linen=Dye("F5E7D3");
         examinerShirt=Actor switch { 1=>Dye("D8E6F2"), 2=>Dye("F5DFCA"), 3=>Dye("244342"), _=>linen };
         trousers=Dye("293445");
-        var seat=Joint(transform,"Examiner",P(0,0,SeatZ));
-        MakeLegs(seat);
-        Batch(seat);
-        torso=Joint(seat,"Upper body");
+        examiner=Joint(transform,"Examiner",P(0,0,SeatZ));
+        studioLegs=Joint(examiner,"Seated legs");
+        MakeLegs(studioLegs);
+        Batch(studioLegs);
+        torso=Joint(examiner,"Upper body");
         MakeJacket(torso);
         neck=Joint(torso,"Head pivot",P(0,1.134f,.009f));
         MakeHead(neck);

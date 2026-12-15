@@ -129,12 +129,12 @@ public partial class SpeakHumans
         torso.localPosition=pivot-torso.localRotation*pivot+Vector3.up*(.00225f*breath);
 
         var target=head?head.position:P(0,1.22f,0);
-        var look=target-neck.position-Vector3.up*.086f;
+        var look=examiner.InverseTransformDirection(target-neck.position-Vector3.up*.086f);
         float yaw=Clamp(-Atan2(look.x,-look.z)*Rad2Deg,-27,27);
         float pitch=Clamp(Atan2(look.y,-look.z)*Rad2Deg,-18,18);
         float tilt=(attention*3.1f+welcome*2.6f+invite*4.6f-happy*4.2f-reflect*5.1f)*amplitude;
         float dip=(8.1f*nod+5.6f*ack-1.7f*Abs(beat)-.75f*reflect)*amplitude;
-        var goal=Quaternion.Euler(.8f*pitch+dip+.52f*breath-.85f*mouth,
+        var goal=examiner.rotation*Quaternion.Euler(.8f*pitch+dip+.52f*breath-.85f*mouth,
             .77f*yaw+.87f*Sin(1.16f*now)-9.4f*reflect+turn*.43f,tilt+1.07f*Sin(.93f*now));
         neck.rotation=snap?goal:Quaternion.Slerp(neck.rotation,goal,1-Exp(-dt*13.5f));
 
@@ -152,7 +152,7 @@ public partial class SpeakHumans
                 s<0?reflect:0,s<0?touch:0,armBlend);
         }
         PoseLearner();
-        ContactShadows();
+        if(!inRoom)ContactShadows();
 
         float expression=Max(happy,.74f*welcome+.77f*invite+.25f*Abs(nod));
         float warmth=(warm?.32f:formal?.025f:.15f)+amplitude*(.12f*attention+.73f*expression-.15f*reflect);
@@ -183,6 +183,13 @@ public partial class SpeakHumans
         float roll=Min(156,139*open+149*present+133*offer+74*accent+44*reflect);
         var rotation=Quaternion.LookRotation(direction)*Quaternion.Euler(0,0,s*roll);
 
+        if(inRoom)
+        {
+            var local=wrist-Vector3.forward*SeatZ;
+            var rest=P(s*.217f,.57f,-.15f);
+            wrist=examiner.TransformPoint(Vector3.Lerp(rest,local,lift));
+            rotation=examiner.rotation*Quaternion.Slerp(Quaternion.LookRotation(P(-s*.12f,-1,-.22f)),rotation,lift);
+        }
         // Leave the index extended when the remaining fingers fold under the chin.
         float flex=.025f+.06f*open+.095f*present+.056f*offer+.25f*accent+.56f*reflect;
         float index=flex*.84f-.37f*reflect;
@@ -211,7 +218,7 @@ public partial class SpeakHumans
         float reach=Clamp(axis.magnitude,upper-lower+.001f,upper+lower-.001f);
         axis.Normalize();
         float along=(upper*upper-lower*lower+reach*reach)/(2*reach);
-        var outward=Vector3.ProjectOnPlane(P(s*.49f,-1,.14f),axis).normalized;
+        var outward=Vector3.ProjectOnPlane(examiner.rotation*P(s*.49f,-1,.14f),axis).normalized;
         var elbow=shoulder+axis*along+outward*Sqrt(Max(0,upper*upper-along*along));
         arm.Pose(shoulder,elbow,shoulder+axis*reach,rotation);
     }

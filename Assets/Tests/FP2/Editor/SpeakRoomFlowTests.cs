@@ -38,6 +38,17 @@ public class SpeakRoomFlowTests
         }
         Assert.Fail("Missing selectable control "+text);
     }
+    [Test] public void RoomSetupIsOptionalAndKeepsPracticeChoices()
+    {
+        Set("voice",app.gameObject.AddComponent<AudioSource>());
+        Click("English");Click("Mandarin");
+        Click("Virtual room");Click("Real room");
+        Assert.AreEqual("Scan",Get("view").ToString());
+        Click("中文");Click("虚拟房间");
+        Assert.AreEqual("Setup",Get("view").ToString());
+        Assert.IsTrue((bool)Get("mandarin"));
+        Assert.IsFalse((bool)Get("realRoom"));
+    }
     [Test] public void LanguageDoesNotSwitchPracticeOrResetSelections()
     {
         Assert.IsFalse((bool)Get("zh"));

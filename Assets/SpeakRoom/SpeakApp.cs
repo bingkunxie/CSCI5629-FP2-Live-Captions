@@ -29,7 +29,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     string custom="", answer="", feedback="", error="";
     AudioClip prepared;
     CancellationTokenSource request;
-    enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary }
+    enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary, Rooms, Scan, Place }
     enum Turn { Thinking, Speaking, Wait, Listening, Transcribing, Failed }
     View view;
     Turn turn;
@@ -61,9 +61,9 @@ public sealed partial class SpeakApp : MonoBehaviour
         voice.spatialBlend=.35f;
         voice.minDistance=2;
         transform.position=new Vector3(0,1.18f,1.93f);
-        var room=new GameObject("Interview studio").AddComponent<SpeakRoomEnvironment>();
-        room.Build(oakShader);
-        deskSurface=room.DeskSurface;
+        studio=new GameObject("Interview studio").AddComponent<SpeakRoomEnvironment>();
+        studio.Build(oakShader);
+        deskSurface=studio.DeskSurface;
         lastActor=PlayerPrefs.GetInt("SpeakRoom.LastExaminer",-1);
         ShowExaminer(actor);
         CreateUI();
@@ -77,6 +77,7 @@ public sealed partial class SpeakApp : MonoBehaviour
         if(!OVRManager.hasInputFocus)
         {
             beam.enabled=false;cursor.gameObject.SetActive(false);
+            if(moving || highlighted>=0)CancelMove();
             if(!paused && running)Interrupted();
             return;
         }
@@ -316,6 +317,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     }
     void OnApplicationPause(bool pause)
     {
+        if(pause && (moving || highlighted>=0))CancelMove();
         if(pause && running && !paused)Pause();
         if(pause && customRecording){StopMic(false);Draw();}
     }
@@ -328,6 +330,10 @@ public sealed partial class SpeakApp : MonoBehaviour
         if(previousScale>0 && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset mobile)
             mobile.renderScale=previousScale;
 #endif
+        ++scanId;
+        if(edge)Destroy(edge.gameObject);
+        if(roomLight)Destroy(roomLight.gameObject);
+        if(roomKit)Destroy(roomKit.gameObject);
         Cancel();if(recording!=null)StopMic(false);
         if(prepared!=null)Destroy(prepared);
         if(voice!=null)StopVoice();

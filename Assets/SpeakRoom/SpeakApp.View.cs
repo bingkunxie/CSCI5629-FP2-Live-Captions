@@ -47,23 +47,29 @@ public sealed partial class SpeakApp
         {
             Clear(ref board);visibleRows.Clear();dragging=false;
         }
+        if(realRoom && view!=View.Place)AlignMenu();
+        if(view==View.Place){PlacePanel();return;}
         if(view==View.Live){LivePanel();return;}
         surface=CanvasAt("SpeakRoom",new Vector3(0,1.225f,1.04f),Vector3.zero,1080,760,.00102f);
         Block(surface,0,0,1080,760,paper);
         Block(surface,0,321,1080,118,ink);
         Label(surface,"SpeakRoom VR", -181,323,624,87,49,paper,true);
         Button(zh?"English":"中文",401,321,190,66,SwitchUI,true);
+        if(view==View.Rooms){RoomOptions();return;}
+        if(view==View.Scan){ScanPanel();return;}
         if(view==View.Setup)
         {
             for(int i=0;i<7;i++)
             {
                 int f=i;
-                float x=i%2==0?-252:252,y=183-132*(i/2);
+                float x=i%2==0?-252:252,y=198-114*(i/2);
                 Label(surface,Title(f),x,y+32,476,44,26,accent,true);
                 Button(Value(f),x,y-23,476,68,()=>{pick=f;view=View.Pick;Draw();});
             }
-            Button(L("Prepare interview","准备面试"),252,-213,476,92,Prepare,true,33);
-            Label(surface,error.Length>0?error:handsOnly?L("Point with your right hand and pinch to select.","用右手指向选项，捏合拇指和食指选择。"):L("Point with the right controller and squeeze its trigger to select.","用右手柄指向选项，按右扳机选择。"),0,-315,1002,76,26,ink,false,true);
+            Label(surface,L("Room","房间"),252,-112,476,44,26,accent,true);
+            Button(realRoom?L("Real room","现实房间"):L("Virtual room","虚拟房间"),252,-167,476,68,()=>{view=View.Rooms;Draw();});
+            Button(L("Prepare interview","准备面试"),0,-263,982,76,Prepare,true,33);
+            Label(surface,error.Length>0?error:handsOnly?L("Point with your right hand and pinch to select.","用右手指向选项，捏合拇指和食指选择。"):L("Point with the right controller and squeeze its trigger to select.","用右手柄指向选项，按右扳机选择。"),0,-340,1002,65,25,ink,false,true);
         }
         else if(view==View.Pick)
         {

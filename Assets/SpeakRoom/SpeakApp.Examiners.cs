@@ -41,6 +41,7 @@ public sealed partial class SpeakApp
             throw;
         }
         humans=next;
+        if(realRoom && hasPlace)humans.PlaceExaminer(examinerFloor,examinerRotation,seatHeight);
         if(old)RemoveCast(old);
     }
     static void RemoveCast(SpeakHumans cast)

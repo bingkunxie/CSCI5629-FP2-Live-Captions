@@ -2,6 +2,17 @@
 
 Open Assets/Scenes/SpeakRoom.unity in Unity 6000.6.0f1. The scene builds the studio and avatars at runtime. Put on the Quest while seated and facing forward. To realign, hold the Meta button on the right controller.
 
+## Room choice on Quest 3
+
+The setup screen starts in **Virtual room**. The interview studio requires no scan. To place an examiner in your surroundings, select the room field and choose **Real room**.
+
+1. Choose **Scan room** and grant spatial data access when Quest asks. Follow Space Setup around the room and include the floor and furniture. If you already mapped this room, **Use saved scan** loads that map. Scan again after moving furniture.
+2. Aim the right controller at clear floor at least 75 cm away. Hold the trigger and drag to move the standing examiner. Release at a valid spot to keep that position. You can drag again before selecting **Done**.
+3. To seat the examiner, aim at a low scanned surface or drag within 20 cm of its edge. An orange outline marks the top. The examiner snaps near the edge facing you. Drag back onto open floor to stand, or switch **Auto-sit on** to **Stand only**. A usable top must be more than 2 cm above the floor, strictly below half the 1.78 m avatar height and at least 35 cm wide and deep. Only horizontal planes and volumes identified in Quest's room model count. The outline is for the virtual character and does not assess whether a real object can support a person.
+4. Choose **Done**, then **Prepare interview**. To reposition before an interview, open the room field again and choose **Real room**. Choose **Virtual room** to return to the studio. The room choice and position last for the current app session. Existing language, task and interview settings stay in place.
+
+The app uses the Meta XR Scene API and MR Utility Kit locally. The app does not include room geometry or passthrough images in speech requests. If permission is denied, allow spatial data in Quest app settings, or use the studio. If the floor or a seat is missing, finish a new scan that includes the relevant furniture. Space Setup and optical alignment must be checked on the headset.
+
 ## Quick interview
 
 1. Point the right controller and squeeze its front trigger to select an option. With Quest hand tracking enabled, put both controllers down and keep your hands in view. Point with your right hand and pinch your thumb and index finger to select. The interface starts in English. The language button changes the interface independently of the interview.
