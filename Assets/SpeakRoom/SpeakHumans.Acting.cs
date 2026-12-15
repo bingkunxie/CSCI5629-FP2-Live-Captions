@@ -26,6 +26,17 @@ public partial class SpeakHumans
     float smile,brow,faceTime,lookAside;
     readonly float[] curl=new float[2],indexCurl=new float[2];
 
+    internal void ResetConversationPose()
+    {
+        Listening=HeardSpeech=heard=initialized=false;
+        rounding=energy=lookAside=eyeX=eyeY=0;
+        ackAt=accentAt=-10;
+        lookAt=faceTime=0;
+        blinkAt=Time.time+2.83f;
+        React("neutral");
+        RefreshPose();
+    }
+
     public void React(string action)
     {
         cue=ReadCue(action);
@@ -205,6 +216,13 @@ public partial class SpeakHumans
         float roll=Min(156,139*open+149*present+133*offer+74*accent+44*reflect);
         var rotation=Quaternion.LookRotation(direction)*Quaternion.Euler(0,0,s*roll);
 
+        // The fitted hand meshes have different fingertip depths. Lift the palm
+        // and cuff together at rest, fading the correction as the gesture rises.
+        if(!inRoom)
+        {
+            float clearance=Actor switch {1=>.0136f,3=>.0121f,_=>.0083f};
+            wrist.y+=clearance*(1-SmoothStep(0,1,lift));
+        }
         if(inRoom)
         {
             var local=wrist-Vector3.forward*SeatZ;
@@ -225,7 +243,9 @@ public partial class SpeakHumans
         {
             // Use the actual joint offset to place the fingertip as the head turns.
             var tip=Quaternion.Inverse(arm.hand.rotation)*(arm.fingers.IndexTip-arm.hand.position);
-            var chin=face.TransformPoint(P(-.009f,-.107f,-.003f));
+            // Target the outside of the finger pad in front of the jaw, not
+            // the tip joint inside the skin. Leave space for jaw motion.
+            var chin=face.TransformPoint(P(-.009f,-.108f,Actor==1 || Actor==3?-.016f:-.008f));
             wrist=Vector3.Lerp(wrist,chin-rotation*tip,touch);
         }
         if(blend<1)

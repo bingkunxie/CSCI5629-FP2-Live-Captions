@@ -59,13 +59,20 @@ public sealed class SpeakRoomArtTests
         var examiner=cast.transform.Find("Examiner");
         var portrait=examiner.Find("Upper body/Head pivot");
         var face=portrait.Find("Eye line/Face").GetComponent<MeshFilter>().sharedMesh;
-        Assert.That(Count(examiner),Is.LessThan(135000L));
-        Assert.That(face.vertexCount,Is.InRange(12000,18500));
+        // The baseline includes seated legs, both sleeves and the two baked
+        // OpenXR hands. Never count the learner or inactive cast members.
+        long baseline=new long[]{109180,116344,126036,117308}[actor];
+        long headBaseline=new long[]{67824,71204,83984,69992}[actor];
+        var arms=cast.transform.Find("Examiner arms");
+        Assert.That(Count(examiner)+Count(arms),Is.InRange(2*baseline,300000L));
+        Assert.That(Count(portrait),Is.InRange(2*headBaseline,200000L));
+        Assert.That(face.vertexCount,Is.InRange(32000,40000));
         var fixedMeshes=portrait.GetComponentsInChildren<MeshFilter>().Select(f=>f.sharedMesh).ToArray();
         Assert.LessOrEqual(fixedMeshes.Length,18);
         var pose=type.GetMethod("PreviewPose");
         void Sample(string name,float time,float mouth)=>pose.Invoke(cast,new object[]{name,time,mouth});
         Sample("listen",1.5f,0);
+        AssertDesktopClear(arms);
         var neutral=face.vertices;
         Sample("explain",.8f,.78f);
         var speaking=face.vertices;
@@ -73,6 +80,7 @@ public sealed class SpeakRoomArtTests
         Assert.IsTrue(speaking.Zip(neutral,(a,b)=>a.y-b.y).Min()<-.003f);
         Sample("welcome",.8f,.15f);
         Sample("think",1.25f,0);
+        AssertChinClear(arms,portrait.Find("Eye line"));
         Sample("smile",.97f,.24f);
         type.GetMethod("PlaceExaminer").Invoke(cast,new object[]{new Vector3(0,0,2),Quaternion.identity,0f});
         Sample("listen",1.6f,0);
@@ -82,5 +90,66 @@ public sealed class SpeakRoomArtTests
         CollectionAssert.AreEqual(fixedMeshes,portrait.GetComponentsInChildren<MeshFilter>().Select(f=>f.sharedMesh).ToArray());
         foreach(var mesh in fixedMeshes)
             Assert.IsTrue(mesh.vertices.All(p=>float.IsFinite(p.sqrMagnitude)),mesh.name);
+    }
+
+    static void AssertDesktopClear(Transform arms)
+    {
+        foreach(var mesh in arms.GetComponentsInChildren<MeshFilter>())
+        {
+            if(mesh.name=="Hand preview")continue;
+            var world=mesh.transform.localToWorldMatrix;
+            foreach(var p in mesh.sharedMesh.vertices)
+            {
+                var w=world.MultiplyPoint3x4(p);
+                if(w.z>=.42f && w.z<=1.54f && Mathf.Abs(w.x)<.68f)
+                    Assert.GreaterOrEqual(w.y,.75f,mesh.name);
+            }
+        }
+        foreach(var p in HandPoints(arms))
+            if(p.z>=.42f && p.z<=1.54f && Mathf.Abs(p.x)<.68f)
+                Assert.GreaterOrEqual(p.y,.75f,"Fingertip under the worktop");
+    }
+
+    static System.Collections.Generic.IEnumerable<Vector3> HandPoints(Transform arms)
+    {
+        var skins=arms.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        Assert.AreEqual(2,skins.Length);
+        var mesh=new Mesh();
+        try
+        {
+            foreach(var skin in skins)
+            {
+                skin.BakeMesh(mesh);
+                foreach(var point in mesh.vertices)yield return skin.transform.TransformPoint(point);
+            }
+        }
+        finally{UnityEngine.Object.DestroyImmediate(mesh);}
+    }
+
+    static void AssertChinClear(Transform arms,Transform face)
+    {
+        // In the central chin strip the face is between -8 mm and +7 mm.
+        foreach(var point in HandPoints(arms))
+        {
+            var p=face.InverseTransformPoint(point);
+            if(Mathf.Abs(p.x)<.014f && p.y>=-.105f && p.y<=-.084f)
+                Assert.Less(p.z,.001f,"Fingertip inside chin");
+        }
+    }
+
+    [Test] public void SwitchingUsesThePreparedCastAndOnlyOneExaminerIsActive()
+    {
+        var type=app.GetType();
+        const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+        type.GetMethod("WarmCast",flags).Invoke(app,null);
+        var pool=(Array)type.GetField("preparedCast",flags).GetValue(app);
+        Assert.AreEqual(4,pool.Length);
+        var initial=pool.Clone() as Array;
+        foreach(int index in new[]{0,1,2,3,0})
+        {
+            type.GetMethod("ShowExaminer",flags).Invoke(app,new object[]{index});
+            Assert.AreSame(initial.GetValue(index),type.GetField("humans",flags).GetValue(app));
+            Assert.AreEqual(1,pool.Cast<Component>().Count(c=>c.gameObject.activeSelf));
+        }
     }
 }

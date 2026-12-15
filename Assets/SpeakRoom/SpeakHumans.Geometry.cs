@@ -53,6 +53,14 @@ public partial class SpeakHumans
         return t;
     }
 
+    Transform examinerArms;
+
+    // Subdivide the underlying curves, not the triangles of an already flattened mesh.
+    // The learner and tracked OpenXR hands use their existing geometry.
+    bool Refine(Transform parent)=>parent.IsChildOf(examiner) ||
+        (examinerArms && parent.IsChildOf(examinerArms));
+    static int Dense(int segments)=>segments+(segments+1)/2;
+
     // A regular parametric grid. Moving eyelids and lips reuse their buffers.
     sealed class Grid
     {
@@ -63,15 +71,20 @@ public partial class SpeakHumans
         public Transform root;
         public void Upload(bool texture=false)
         {
-            mesh.vertices=vertices;
+            // All live eye, brow and lip patches stay within the same head-local box.
+            mesh.SetVertices(vertices,0,vertices.Length,UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
             if(texture) mesh.uv=uv;
-            mesh.RecalculateBounds();
             mesh.RecalculateNormals();
         }
     }
     Grid Surface(Transform parent,string label,Material mat,int nx,int ny,
-                 Func<float,float,Vector3> point=null,bool flip=false,bool wrap=false)
+                 Func<float,float,Vector3> point=null,bool flip=false,bool wrap=false,bool sampledPath=false)
     {
+        if(point!=null && !sampledPath && Refine(parent))
+        {
+            nx=Dense(nx);
+            ny=Dense(ny);
+        }
         var t=Joint(parent,label);
         var mesh=Keep(new Mesh {name=label});
         var g=new Grid{root=t,mesh=mesh,cols=nx,rows=ny,
@@ -94,6 +107,7 @@ public partial class SpeakHumans
         mesh.vertices=g.vertices;
         mesh.uv=g.uv;
         mesh.triangles=triangles;
+        if(point==null)mesh.bounds=new Bounds(Vector3.zero,new Vector3(.20f,.26f,.20f));
         mesh.RecalculateNormals();
         if(wrap)
         {
@@ -142,6 +156,11 @@ public partial class SpeakHumans
     Transform Sweep(Transform parent,string name,Material mat,Func<float,Vector3> path,Func<float,float> radius,
                     int steps=14,int sides=8)
     {
+        if(Refine(parent))
+        {
+            steps=Dense(steps);
+            sides=Dense(sides);
+        }
         var basis=new Quaternion[steps+1];
         var centers=new Vector3[steps+1];
         var axis=Vector3.up;
@@ -158,7 +177,7 @@ public partial class SpeakHumans
         return Surface(parent,name,mat,sides,steps,(u,v)=>{
             int j=RoundToInt(v*steps);
             return centers[j]+basis[j]*P(Sin(u*2*PI),0,-Cos(u*2*PI))*radius(v);
-        },false,true).root;
+        },false,true,true).root;
     }
 
     // Combine rigid parts within each articulated group to limit standalone renderers on Quest.
@@ -177,7 +196,12 @@ public partial class SpeakHumans
         foreach(var pair in groups)
         {
             var mesh=Keep(new Mesh {name=root.name+" "+pair.Key.name});
+            int vertexCount=0;
+            foreach(var source in pair.Value)vertexCount+=source.mesh.vertexCount;
+            if(vertexCount>65535)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.CombineMeshes(pair.Value.ToArray());
+            // Rigid parts never change after batching. Retain CPU data only for editor checks.
+            if(Application.isPlaying)mesh.UploadMeshData(true);
             var t=Joint(root,mesh.name);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=t.gameObject.AddComponent<MeshRenderer>();

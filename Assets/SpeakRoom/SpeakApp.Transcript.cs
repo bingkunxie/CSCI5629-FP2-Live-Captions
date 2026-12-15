@@ -42,18 +42,38 @@ public sealed partial class SpeakApp
     }
     void AddLine(bool learner,string original,string translation)
     {
+        PrepareGlyphs(original,translation,"");
+        AppendLine(learner,original,translation,false);
+    }
+    void PrepareGlyphs(string original,string translation,string answerText)
+    {
+        if(!Application.isPlaying || !font || hidden || (board==null && view!=View.Live) ||
+           font.atlasPopulationMode==AtlasPopulationMode.Static)return;
+        // TMP otherwise rasterizes each unseen glyph during layout. Restrict the
+        // batch to visible strings and leave missing glyph fallback to TMP.
+        var text=bilingual?string.Concat(original,translation,answerText):original;
+        if(string.IsNullOrEmpty(text))return;
+        foreach(char c in text)
+            if(!char.IsSurrogate(c) && !font.HasCharacter(c))
+            {
+                font.TryAddCharacters(text);
+                break;
+            }
+    }
+    void AppendLine(bool learner,string original,string translation,bool relayoutPrevious)
+    {
         if(string.IsNullOrWhiteSpace(original))return;
         var entry=new Entry{learner=learner,original=original.Trim(),translation=translation?.Trim()??""};
         transcript.Add(entry);
-        if(board!=null) LayoutTranscript(transcript.Count-1);
+        if(board!=null) LayoutTranscript(transcript.Count-(relayoutPrevious?2:1));
     }
-    void TranslateLastAnswer(string translation)
+    bool TranslateLastAnswer(string translation)
     {
-        if(transcript.Count==0||string.IsNullOrWhiteSpace(translation))return;
+        if(transcript.Count==0||string.IsNullOrWhiteSpace(translation))return false;
         var row=transcript[^1];
-        if(!row.learner || row.translation==translation.Trim())return;
+        if(!row.learner || row.translation==translation.Trim())return false;
         row.translation=translation.Trim();
-        if(board!=null)LayoutTranscript(transcript.Count-1);
+        return true;
     }
     void EnsureBoard()
     {

@@ -14,7 +14,7 @@ public class SpeakRoomFlowTests
     Type type;
     object Get(string name)=>type.GetField(name,Flags).GetValue(app);
     void Set(string name,object value)=>type.GetField(name,Flags).SetValue(app,value);
-    void Call(string name,params object[] args)=>type.GetMethod(name,Flags).Invoke(app,args);
+    object Call(string name,params object[] args)=>type.GetMethod(name,Flags).Invoke(app,args);
     [SetUp] public void Open()
     {
         EditorSceneManager.OpenScene("Assets/Scenes/SpeakRoom.unity");
@@ -392,9 +392,10 @@ public class SpeakRoomFlowTests
         Live();
         Call("AddLine",false,"Where did you grow up?","你在哪里长大？");
         Call("AddLine",true,"I grew up near the ocean.","");
-        Call("TranslateLastAnswer","我在海边长大。");
-        Call("TranslateLastAnswer","我在海边长大。");
-        Call("AddLine",false,"How did that affect you?","这对你有什么影响？");
+        Assert.AreEqual(true,Call("TranslateLastAnswer","我在海边长大。"));
+        Assert.AreEqual(false,Call("TranslateLastAnswer","我在海边长大。"));
+        Call("AppendLine",false,"How did that affect you?","这对你有什么影响？",true);
+        Assert.AreEqual(1,BoardWords().Count(x=>x=="我在海边长大。"));
         Click("Hide board"); Click("Show board"); Click("中文");
         var lines=BoardWords();
         foreach(string word in new[]{"Where did you grow up?","我在海边长大。","How did that affect you?","I grew up near the ocean."})

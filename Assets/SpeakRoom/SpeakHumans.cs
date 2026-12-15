@@ -45,6 +45,8 @@ public partial class SpeakHumans : MonoBehaviour
         Loft(student,"Shirt collar",linen,Section(1.035f,.084f,.08f),Section(1.063f,.078f,.07f),
             Section(1.072f,.063f,.061f),Section(1.031f,.055f,.05f));
         Batch(student);
+        // Keep arm transforms in world space for the two-link solver.
+        examinerArms=Joint(transform,"Examiner arms");
         for(int i=0;i<2;i++)
         {
             int s=i*2-1;

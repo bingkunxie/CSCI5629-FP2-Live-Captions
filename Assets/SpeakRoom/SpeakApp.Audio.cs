@@ -12,6 +12,9 @@ public sealed partial class SpeakApp
     float[] chunk;
     void StartMic(bool topic=false)
     {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if(measuring)return;
+#endif
         if(recording!=null)return;
         error="";
 #if UNITY_ANDROID && !UNITY_EDITOR

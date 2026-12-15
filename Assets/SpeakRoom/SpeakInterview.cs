@@ -355,20 +355,37 @@ public sealed class SpeakInterview
         return context.ToString(Formatting.None);
     }
 
-    async Task<string> Chat(string prompt, CancellationToken token, int timeoutSeconds = 25)
+    static byte[] ChatBody(string prompt, string context)
     {
-        token.ThrowIfCancellationRequested();
-        Gateway();
         var body = new JObject {
             ["model"] = MandarinCaptionGateway.TranslationModel,
             ["response_format"] = new JObject { ["type"] = "json_object" },
             ["messages"] = new JArray {
                 new JObject { ["role"] = "system", ["content"] = prompt },
-                new JObject { ["role"] = "user", ["content"] = InterviewContext() }
+                new JObject { ["role"] = "user", ["content"] = context }
             }
         };
+        return Encoding.UTF8.GetBytes(body.ToString(Formatting.None));
+    }
+
+    // Prime IL2CPP's JSON, cancellation and request handlers during scene loading.
+    // No credentials, user data, DNS lookup or network request are involved.
+    internal static void WarmConversation()
+    {
+        using var timer = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        var empty = new JObject { ["turn"] = 0, ["recent"] = new JArray() };
+        byte[] bytes = ChatBody("", empty.ToString(Formatting.None));
+        JObject.Parse(Encoding.UTF8.GetString(bytes));
+        using var upload = new UploadHandlerRaw(bytes);
+        using var download = new DownloadHandlerBuffer();
+    }
+
+    async Task<string> Chat(string prompt, CancellationToken token, int timeoutSeconds = 25)
+    {
+        token.ThrowIfCancellationRequested();
+        Gateway();
         using var request = new UnityWebRequest(endpoint + "/v1/chat/completions", "POST") {
-            uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body.ToString(Formatting.None))),
+            uploadHandler = new UploadHandlerRaw(ChatBody(prompt, InterviewContext())),
             downloadHandler = new DownloadHandlerBuffer(), timeout = timeoutSeconds, redirectLimit = 0
         };
         request.SetRequestHeader("Content-Type", "application/json");

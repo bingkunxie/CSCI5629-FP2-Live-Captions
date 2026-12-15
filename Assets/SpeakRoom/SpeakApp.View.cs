@@ -41,8 +41,21 @@ public sealed partial class SpeakApp
         }
         error="";Draw();
     }
+    (bool zh,bool hidden,bool manual,bool hands,bool paused,bool failed,bool repeat,int mode) liveLayout;
     void Draw()
     {
+        // Most transitions during a reply only change the label. Rebuilding the
+        // controller targets and text canvas for every audio step creates spikes.
+        if(view==View.Live && !realRoom)
+        {
+            var layout=(zh,hidden,manual,handsOnly,paused,turn==Turn.Failed,CanRepeat,captions);
+            if(status && surface && clock && layout==liveLayout && (hidden || (board && boardMode==captions)))
+            {
+                UpdateStatus();
+                return;
+            }
+            liveLayout=layout;
+        }
         targets.Clear();Clear(ref surface);status=clock=null;
         if(view!=View.Live || hidden)
         {
@@ -150,11 +163,12 @@ public sealed partial class SpeakApp
         Button(L("Cancel","取消"),-247,-303,438,76,()=>{exam=0;Home();});
         Button(L("Use topic","使用题目"),247,-303,438,76,()=>{if(!string.IsNullOrWhiteSpace(custom))Home();},true);
     }
+    bool CanRepeat=>!paused && (turn==Turn.Wait||turn==Turn.Listening);
     void LivePanel()
     {
         surface=CanvasAt("Desk controls",new Vector3(0,.882f,.735f),new Vector3(24,0,0),1140,236,.000726f);
         Block(surface,0,0,1140,236,ink);
-        bool repeatAvailable=!paused && (turn==Turn.Wait||turn==Turn.Listening);
+        bool repeatAvailable=CanRepeat;
         status=Label(surface,"",repeatAvailable?-162:-75,59,repeatAvailable?760:940,80,34,paper,true);
         shownSeconds=-1;
         clock=Label(surface,"",473,59,157,72,34,mint,true,true);

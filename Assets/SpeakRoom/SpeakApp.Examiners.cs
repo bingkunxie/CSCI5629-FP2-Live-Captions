@@ -24,10 +24,18 @@ public sealed partial class SpeakApp
         pool.RemoveAt(k);
     }
 
-    void ShowExaminer(int index)
+    // Only the chosen pair renders, animates or subscribes to hand tracking.
+    // Keep the array independent from the shuffled pool of examiner choices.
+    readonly SpeakHumans[] preparedCast=new SpeakHumans[ExaminerNames.Length];
+
+    void WarmCast()
     {
-        if(humans && humans.Actor==index)return;
-        var old=humans;
+        for(int i=0;i<preparedCast.Length;i++)
+            if(!preparedCast[i])preparedCast[i]=CreateCast(i);
+    }
+
+    SpeakHumans CreateCast(int index)
+    {
         var next=new GameObject("Participants").AddComponent<SpeakHumans>();
         next.Actor=index;
         next.Persona=Personas[persona];
@@ -40,9 +48,22 @@ public sealed partial class SpeakApp
             RemoveCast(next);
             throw;
         }
-        humans=next;
+        next.gameObject.SetActive(false);
+        return next;
+    }
+
+    void ShowExaminer(int index)
+    {
+        if(humans && humans.Actor==index)return;
+        if(!preparedCast[index])preparedCast[index]=CreateCast(index);
+        if(humans)humans.gameObject.SetActive(false);
+        humans=preparedCast[index];
+        humans.Persona=Personas[persona];
+        humans.gameObject.SetActive(true);
+        humans.DisplayCast(true);
         if(realRoom && hasPlace)humans.PlaceExaminer(examinerFloor,examinerRotation,seatHeight);
-        if(old)RemoveCast(old);
+        else humans.ReturnToDesk();
+        humans.ResetConversationPose();
     }
     static void RemoveCast(SpeakHumans cast)
     {

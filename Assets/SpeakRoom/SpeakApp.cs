@@ -45,6 +45,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     void Start()
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
+        SpeakInterview.WarmConversation();
         // Preserve the project's mobile profile outside this scene.
         if(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset mobile)
         {
@@ -66,10 +67,15 @@ public sealed partial class SpeakApp : MonoBehaviour
         deskSurface=studio.DeskSurface;
         LoadLines();
         lastActor=PlayerPrefs.GetInt("SpeakRoom.LastExaminer",-1);
+        // Pay the procedural generation cost once, while the scene is loading.
+        if(Application.isPlaying)WarmCast();
         ShowExaminer(actor);
         CreateUI();
         ShowModes();
         Debug.Log("[SpeakRoom] Conversation modes ready");
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if(Debug.isDebugBuild)TryFrameCheck();
+#endif
     }
 
     void Update()
@@ -239,9 +245,11 @@ public sealed partial class SpeakApp : MonoBehaviour
         if(!Current(token))return;
         retryQuestion=false;
         if(remaining<=0){Finish();return;}
-        TranslateLastAnswer(next.answerTranslation);
+        // One atlas upload and one layout pass for the translation and new question.
+        PrepareGlyphs(next.speech,next.translation,next.answerTranslation);
+        bool updated=TranslateLastAnswer(next.answerTranslation);
         reply=next;
-        AddLine(false,reply.speech,reply.translation);
+        AppendLine(false,reply.speech,reply.translation,updated);
         Draw();
         await ReadQuestion(token);
     }
@@ -340,6 +348,8 @@ public sealed partial class SpeakApp : MonoBehaviour
             mobile.renderScale=previousScale;
 #endif
         ++scanId;
+        if(Application.isPlaying)
+            foreach(var cast in preparedCast)if(cast)Destroy(cast.gameObject);
         StopChat();
         if(edge)Destroy(edge.gameObject);
         if(roomLight)Destroy(roomLight.gameObject);

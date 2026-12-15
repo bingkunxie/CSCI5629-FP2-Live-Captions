@@ -117,6 +117,10 @@ public partial class SpeakHumans
             var socket=Vector3.Lerp(corner,hinge,.21f);
             Oval(parent,"Endpiece",rim,socket,P(.0041f,.0024f,.00178f),12);
             Oval(parent,"Rivet",metal,socket+P(0,0,-.00163f),P(.00137f,.00071f,.00058f),10);
+            // Two hinge barrels and a recessed screw on the outside of the frame.
+            foreach(int end in new[]{-1,1})
+                Oval(parent,"Barrel",metal,hinge+P(s*.00065f,end*.00118f,0),P(.00154f,.00105f,.00151f),10);
+            Oval(parent,"Hinge screw",rim,hinge+P(s*.00179f,0,0),P(.00068f,.00071f,.00073f),8);
             Line(parent,"Temple arm",round?metal:rim,.00159f,hinge,P(s*.075f,.006f,.033f),
                 P(s*.078f,.012f,.066f),P(s*.075f,-.004f,.092f));
             var pad=Frame(.517f);
@@ -164,7 +168,7 @@ public partial class SpeakHumans
             float curls=Tufts(a,b)-.5f;
             float taper=SmoothStep(0,1,v*3.8f);
             float grain=PerlinNoise(36*Sin(a)*Cos(b)+21*Sin(b)+60,35*Cos(a)*Cos(b)+39*Sin(b)+70);
-            float lift=(.0045f+.0107f*taper)*curls+.0071f*taper+.0029f*(grain-.5f);
+            float lift=.00088f*taper*Sin(87*a*Cos(b)+4*grain)*Cos(61*b+4*curls)*Cos(b)+(.0045f+.0107f*taper)*curls+.0071f*taper+.0029f*(grain-.5f);
             return P((.081f+lift+.008f*Sin(b))*Sin(a)*Cos(b),(.125f+lift)*Sin(b),
                      .084f-(.106f+lift)*Cos(a)*Cos(b));
         }
@@ -202,6 +206,7 @@ public partial class SpeakHumans
             var uv=Map(u,v);
             var p=cap(uv.x,uv.y);
             float arch=Sin(PI*u);
+            p.z-=.00035f*arch*Cos(14*u+v*3)*Sin(PI*v);
             p.y-=fall*(.32f+.68f*arch)*(1-v)*(1-v);
             p.z+=.00054f-.00087f*arch-.00118f*Sin(PI*v)*arch+.00177f*v*v;
             return p;

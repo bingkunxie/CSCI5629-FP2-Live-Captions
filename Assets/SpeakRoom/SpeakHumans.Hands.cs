@@ -165,8 +165,9 @@ public partial class SpeakHumans
 
     Arm MakeArm(int s,bool examiner,Transform device)
     {
-        var arm=new Arm{controller=device,side=s,upper=Joint(transform,"Upper sleeve"),
-            lower=Joint(transform,"Forearm"),hand=Joint(transform,"Hand")};
+        var root=examiner?examinerArms:transform;
+        var arm=new Arm{controller=device,side=s,upper=Joint(root,"Upper sleeve"),
+            lower=Joint(root,"Forearm"),hand=Joint(root,"Hand")};
         var cloth=examiner?suit:knit;
         var complexion=examiner?skin:Dye("D99B78",.19f);
         var upper=Loft(arm.upper,"Sleeve",cloth,Section(-.17f,.002f,.002f),Section(-.106f,.042f,.042f),

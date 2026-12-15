@@ -19,7 +19,8 @@ public partial class SpeakHumans
             var p=cap(uv.x,uv.y);
             var n=(p-P(0,0,.081f)).normalized;
             float arch=Sin(PI*u)*Sin(PI*v);
-            return p+n*(lift*arch-.00045f);
+            float ridge=Sin(PI*4*u+.92f*Sin(PI*v*2));
+            return p+n*(lift*(1+.16f*ridge)*arch-.00045f);
         });
         for(int i=0;i<lockMesh.uv.Length;i++)
         {
@@ -62,17 +63,31 @@ public partial class SpeakHumans
             float wrinkle=t+.049f*Sin(a+.36f)+.023f*Cos(a*2);
             float roll=.0031f*G(wrinkle-.16f,0,.046f,1)-.0028f*G(wrinkle-.219f,0,.033f,1)
                 +.0019f*G(wrinkle-.277f,0,.032f,1)-.0011f*G(wrinkle-.35f,0,.038f,1);
+            // Fine secondary folds roll across the elbow at an oblique angle.
+            roll+=.00098f*Sin(54*wrinkle+.65f*Sin(4*a))*G(wrinkle-.24f,0,.136f,1);
             float edge=SmoothStep(0,1,t*12);
             points[i]+=P(p.x,0,p.z).normalized*roll*edge;
         }
         mesh.vertices=points;
         mesh.RecalculateNormals();
+        var normals=mesh.normals;
+        int around=Dense(32);
+        for(int i=0;i<normals.Length;i+=around+1)
+            normals[i]=normals[i+around]=(normals[i]+normals[i+around]).normalized;
+        mesh.normals=normals;
         mesh.RecalculateBounds();
     }
 
     // Hand-rolled light along the fold, with shadow inside the cut edge.
     void LapelEdge(Transform body,Material mat,System.Func<float,float,Vector3> surface)
     {
+        // Fine pick stitching follows the rolled edge, tapering at both ends.
+        for(int i=0;i<23;i++)
+        {
+            float start=.062f+i*.038f;
+            Sweep(body,"Lapel stitch",mat,t=>surface(.78f,start+.021f*t)
+                -Vector3.forward*(.00038f+.00029f*Sin(PI*t)),t=>.00038f*Sin(PI*t),3,4);
+        }
         Sweep(body,"Facing roll",mat,t=>surface(.87f,t)-Vector3.forward*.00057f,
             t=>.00084f*Sin(PI*t),32,6);
         Sweep(body,"Tailored edge",mat,t=>surface(t,.995f)-Vector3.forward*.0004f,

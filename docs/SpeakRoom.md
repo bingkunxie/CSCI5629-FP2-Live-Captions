@@ -47,7 +47,44 @@ The four examiners use the same animated portrait in both room modes. The projec
 
 The studio combines the furniture, flowers, pottery and window scenery into five static meshes. The foreground pines provide parallax as you lean, while the distant lake and the framed print share a texture. The oak desk remains 75 cm high for hand placement.
 
-In the Unity Editor, the studio has 34,456 triangles. The head meshes, including hair and facial features, have 67,824 triangles for Sarah, 71,204 for Marcus, 83,984 for Lin and 69,992 for David. Only one examiner appears at a time. Run `SpeakRoomArtTests` in Edit Mode to check mesh reuse while speaking and changing pose, the studio mesh count and desk height. Check frame timing separately on the headset.
+The studio has 34,456 triangles. The player prepares the four examiners at scene load and activates one at a time. This trades a longer load and additional resident meshes for smoother transitions. Inactive participants do not animate, render or subscribe to hand tracking. The desk controls keep their existing canvas when only the status text changes.
+
+| Examiner | Head, previous | Head, current | Full seated model, previous | Full seated model, current |
+| --- | ---: | ---: | ---: | ---: |
+| Sarah | 67,824 | 149,756 | 109,180 | 240,124 |
+| Marcus | 71,204 | 158,384 | 116,344 | 257,248 |
+| Lin | 83,984 | 187,484 | 126,036 | 279,400 |
+| David | 69,992 | 156,032 | 117,308 | 259,792 |
+
+Counts compare active triangles against commit `aa5d0e1`. The full model includes the head, torso, seated legs, sleeves and both OpenXR hands. The learner and studio are excluded. Run `SpeakRoomArtTests` in Edit Mode to check the geometry budget, hand contact, mesh reuse, switching and desktop height.
+
+### Reproducing the Quest frame check
+
+Use a development build, a stationary Quest in a safe play area and a short synthetic English voice clip. The test uses the virtual studio and never opens the microphone. All test files are single-use inputs in the app's private directory. A normal launch has no test UI.
+
+1. Copy a 16 kHz, mono, PCM16 WAV of 8 to 10 seconds into `files/frame-voice.wav` using Android `run-as edu.umn.csci5629.speakroom`. The file size limit is 2 MB.
+2. In that same private directory write `replay` to `frame-check` for the four-examiner run. The alternative value `online` uses the configured gateway for an opening question, synthetic answer, transcription and follow-up. It can consume gateway usage. Use only generated audio.
+3. Cold-start the app, keep input focus and collect `adb logcat` for the SpeakRoom process. Filter for `[SpeakFrames]` and `VrApi`. A valid run ends in `[SpeakFrames] complete`. Start again with fresh inputs if interrupted. Do not count menu or background frames.
+4. Each replay window lasts 18 seconds after warm-up. It includes an opening, listening, thinking, a transcript change and another spoken turn. Check frame intervals and stale frames separately. At 72 Hz, the test flags Unity intervals above 20.83 ms. The desk check samples the skinned hands after the timing window. Negative clearance in millimetres means penetration. The first examiner is already selected, so only switches 1 through 3 measure a change of examiner.
+
+### Quest 3 measurements on 2026-12-15
+
+The Android player prepares its JSON and request handlers during scene loading without sending a request. Bilingual replies batch new glyphs and update the answer translation and next question in a single layout pass.
+
+The test headset ran at 72 Hz in the virtual studio. The baseline was `aa5d0e1` with the frame sampler enabled. A slow interval is longer than 20.83 ms. The replay P99 is the largest P99 across the four 18-second samples. FPS is the recorded frame count divided by elapsed time. Stale is the headset compositor count in the complete one-second windows.
+
+| Run | Frames | FPS | P99 ms | Max ms | Slow intervals | Stale / windows |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous replay | 5,185 | 71.96 | 13.89 | 27.78 | 3 | 7 / 69 |
+| Updated replay | 5,186 | 71.99 | 13.89 | 27.78 | 1 | 7 / 68 |
+| Previous AI exchange | 1,637 | 71.73 | 13.89 | 55.55 | 3 | 7 / 22 |
+| Updated AI exchange 1 | 1,575 | 71.81 | 13.89 | 27.78 | 4 | 7 / 21 |
+| Updated AI exchange 2 | 1,450 | 71.79 | 13.89 | 27.78 | 4 | 9 / 20 |
+
+- The three examiner switches took 1.9, 1.6 and 1.7 ms, down from 241.0, 235.8 and 278.4 ms. These timings cover the switch itself. Average replay GPU utilization rose from 71% to 80%. The first baseline run had a head angle change, so GPU measurements are approximate.
+- The lowest resting hand vertices went from 5.28–12.18 mm below the desk to 1.42–3.02 mm above it. In the Editor, each of seven gestures was sampled at 33 times per hand per examiner. None of the 1,848 updated samples penetrated the desk or approximate jaw profile by more than 0.5 mm.
+- The campus gateway timed out. For the AI runs, a temporary local USB test service used Windows speech recognition, Qwen2.5 0.5B Instruct and Windows speech synthesis. Sarah asked a question, the app processed a synthetic answer and the model generated a spoken follow-up. Reply waits of 7.62 and 6.20 seconds apply only to this setup. The test service is external to the APK.
+- Both updated exchanges still had brief slow intervals around request and transcript transitions. The first also had one VrApi tear event. These short, stationary runs do not measure long-session thermals, physical microphone capture, head motion or passthrough placement.
 
 ## Build and test
 
