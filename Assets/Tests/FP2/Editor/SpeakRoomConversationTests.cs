@@ -11,10 +11,11 @@ public class SpeakRoomConversationTests
     {
         public readonly List<byte> Heard=new List<byte>();
         public Func<string,Task<string>> Translate=text=>Task.FromResult("T"+text);
+        public Func<byte,Task<string>> Recognize=b=>Task.FromResult("S"+b);
         public Task<string> TranscribeAsync(byte[] bytes,CancellationToken token)
         {
             Heard.Add(bytes[0]);
-            return Task.FromResult("S"+bytes[0]);
+            return Recognize(bytes[0]);
         }
         public Task<string> TranslateAsync(string text,CancellationToken token)=>Translate(text);
     }
@@ -56,6 +57,42 @@ public class SpeakRoomConversationTests
         Assert.AreEqual("S5",captions.Source);
         Assert.AreEqual("TS5",captions.Translation);
         Assert.IsFalse(captions.Full);
+    }
+
+    [Test] public async Task ResumeAfterEmptyTranscriptProcessesLaterPhrasesOnly()
+    {
+        var pending=new TaskCompletionSource<string>();
+        var service=new Fake{Recognize=b=>b==1?pending.Task:Task.FromResult("S"+b)};
+        using var captions=Create(service);
+        captions.Enqueue(new byte[]{1});
+        captions.Enqueue(new byte[]{2});
+        pending.SetResult("");
+        for(int i=0;i<12 && captions.Busy;i++)await Task.Yield();
+        Assert.IsTrue(captions.Failed);
+        Assert.IsFalse(captions.CanRetry);
+        captions.Retry();
+        for(int i=0;i<12 && captions.Busy;i++)await Task.Yield();
+        CollectionAssert.AreEqual(new byte[]{1,2},service.Heard);
+        Assert.AreEqual("TS2",captions.Translation);
+    }
+
+    [Test] public async Task TranslationRetryPreservesFollowingSpeechInOrder()
+    {
+        var pending=new TaskCompletionSource<string>();
+        var service=new Fake{Translate=_=>pending.Task};
+        using var captions=Create(service);
+        captions.Enqueue(new byte[]{1});
+        Assert.IsTrue(captions.Enqueue(new byte[]{2}));
+        Assert.IsTrue(captions.Enqueue(new byte[]{3}));
+        pending.SetException(new CaptionServiceException(CaptionFailure.Network));
+        for(int i=0;i<12 && captions.Busy;i++)await Task.Yield();
+        Assert.IsTrue(captions.CanRetry);
+        CollectionAssert.AreEqual(new byte[]{1},service.Heard);
+        service.Translate=x=>Task.FromResult("T"+x);
+        captions.Retry();
+        for(int i=0;i<12 && captions.Busy;i++)await Task.Yield();
+        CollectionAssert.AreEqual(new byte[]{1,2,3},service.Heard);
+        Assert.AreEqual("TS3",captions.Translation);
     }
 
     [Test] public void RetryTranslatesPreservedSourceWithoutReplayingAudio()

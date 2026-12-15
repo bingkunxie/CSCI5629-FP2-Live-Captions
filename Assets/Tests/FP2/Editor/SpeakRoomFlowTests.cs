@@ -38,6 +38,44 @@ public class SpeakRoomFlowTests
         }
         Assert.Fail("Missing selectable control "+text);
     }
+    [TestCase(false)]
+    [TestCase(true)]
+    public void CaptionDirectionAndMicrophoneHaveSeparateHitAreas(bool chinese)
+    {
+        Call("ShowModes");
+        if(chinese)Click("中文");
+        Click(chinese?"和真人聊":"Talk to a person");
+        var buttons=((IEnumerable)Get("targets")).Cast<object>()
+            .Select(t=>((Component)t.GetType().GetField("image").GetValue(t)).transform as RectTransform)
+            .OrderBy(r=>r.anchoredPosition.x).ToArray();
+        Assert.AreEqual(3,buttons.Length);
+        for(int i=1;i<buttons.Length;i++)
+        {
+            var left=buttons[i-1];var right=buttons[i];
+            float gap=right.anchoredPosition.x+right.rect.xMin-left.anchoredPosition.x-left.rect.xMax;
+            Assert.Greater(gap,0,"Controller targets must not overlap");
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void InvalidPlacementDoesNotTellUserToReleaseToStand(bool chinese)
+    {
+        Set("zh",chinese);
+        Set("view",Enum.Parse(Get("view").GetType(),"Place"));
+        Call("Draw");
+        string Hint()
+        {
+            var text=Get("placementHint");
+            return (string)text.GetType().GetProperty("text").GetValue(text);
+        }
+        Assert.That(Hint(),Does.Contain(chinese?"未找到合适的座位":"No low seats"));
+        Set("moving",true);Set("invalidDrag",true);Call("PlacementText");
+        Assert.That(Hint(),Does.Contain(chinese?"无法放置":"Invalid spot"));
+        Set("invalidDrag",false);Call("PlacementText");
+        Assert.That(Hint(),Does.Contain(chinese?"松开即可站":"Release to stand"));
+    }
+
     [Test] public void PersonBypassesRoomChoiceAndNeverListensBeforeStart()
     {
         Call("ShowModes");
@@ -66,6 +104,37 @@ public class SpeakRoomFlowTests
         Click("切换模式");Click("和 AI 练习");Click("现实房间");
         Assert.AreEqual("Scan",Get("view").ToString());
         Assert.IsFalse((bool)Get("listening"));
+    }
+
+    [Test] public void LeavingFailedMicrophoneThenSwitchingLanguageDoesNotRecreateError()
+    {
+        Call("ShowModes");Click("Talk to a person");
+        Call("MicError");
+        Assert.IsNotEmpty((string)Get("error"));
+        Click("Back");Click("中文");
+        Assert.IsEmpty((string)Get("error"));
+    }
+
+    [Test] public void LowAudioNoticeKeepsListeningAndClearsOnPause()
+    {
+        Call("ShowModes");Click("Talk to a person");
+        Set("listening",true);
+        Set("conversation",new FP2.Captions.ConversationCaptions(new SilentService(),FP2.Captions.TranslationDirection.EnglishToMandarin));
+        Set("repeatPhraseUntil",Time.unscaledTime+2.5f);
+        Call("Draw");
+        var status=Get("chatStatus");
+        Assert.That(status.GetType().GetProperty("text").GetValue(status),Does.Contain("Please repeat"));
+        Assert.IsTrue((bool)Get("listening"));
+        Click("Pause");
+        Assert.IsFalse((bool)Get("listening"));
+        Assert.AreEqual(0f,Get("repeatPhraseUntil"));
+        Assert.IsNull(Get("conversation"));
+    }
+
+    sealed class SilentService : FP2.Captions.ICaptionGateway
+    {
+        public System.Threading.Tasks.Task<string> TranscribeAsync(byte[] audio,System.Threading.CancellationToken token)=>throw new InvalidOperationException();
+        public System.Threading.Tasks.Task<string> TranslateAsync(string text,System.Threading.CancellationToken token)=>throw new InvalidOperationException();
     }
 
     [Test] public void LosingFocusStopsPersonCaptionsWithoutAutomaticRestart()

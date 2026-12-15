@@ -44,12 +44,20 @@ public class RecordInteractionTests
         Value("meetingId","test-meeting");Value("eventId","record-one");Value("turn","lease-one");Value("sequence",sequence);
         Value("utcTime","2026-12-08T16:00:00Z");Value("reviewed",true);return packet;
     }
-    [Test] public void RemoteTurnWhileToolsOpenIsSavedAndRestoredOnClose()
+    [Test] public void ShippedSceneStartsWithEnglishInput()
     {
+        Assert.AreEqual(TranslationDirection.EnglishToMandarin,Get("direction"));
+    }
+
+    [TestCase(TranslationDirection.MandarinToEnglish,"Received translation")]
+    [TestCase(TranslationDirection.EnglishToMandarin,"收到的原文")]
+    public void RemoteTurnWhileToolsOpenIsSavedAndRestoredOnClose(TranslationDirection direction,string expected)
+    {
+        Set("direction",direction);
         Set("toolsOpen",true);Call("DrawTools");string menu=Text("captionText");
         Call("ReceiveMeetingRecord",Packet());Assert.That(Text("captionText"),Is.EqualTo(menu));
         Assert.That(((ConversationNotebook)Get("notebook")).Entries.Count,Is.EqualTo(1));
-        Call("ToggleTools");Assert.That(Text("captionText"),Is.EqualTo("Received translation"));
+        Call("ToggleTools");Assert.That(Text("captionText"),Is.EqualTo(expected));
         Call("ReceiveMeetingRecord",Packet());Assert.That(((ConversationNotebook)Get("notebook")).Entries.Count,Is.EqualTo(1));
     }
     [Test] public async Task PaginationNeverConfirmsButBDoes()

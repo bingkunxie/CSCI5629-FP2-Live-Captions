@@ -32,7 +32,12 @@ namespace FP2.Captions
 
         public void Retry()
         {
-            if (CanRetry && !working && !closed) _ = Drain(true);
+            if (!Failed || working || closed) return;
+            // Retry a retained transcript first. If recognition produced no text, the
+            // speaker must repeat that phrase, but later captures are still valid.
+            bool translateDraft = CanRetry;
+            if (!translateDraft) session.Cancel();
+            _ = Drain(translateDraft);
         }
 
         async Task Drain(bool retry)
@@ -50,7 +55,6 @@ namespace FP2.Captions
                     if (!session.BeginCapture()) break;
                     await session.SubmitAsync(waiting.Dequeue());
                 }
-                if (Failed) waiting.Clear();
             }
             finally
             {

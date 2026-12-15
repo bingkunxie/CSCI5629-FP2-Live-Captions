@@ -94,14 +94,23 @@ public sealed partial class SpeakApp
             {
                 mono.SetData(clean.Samples,0);
                 var wav=WavUtility.FromAudioClip(mono,clean.Samples.Length);
-                if(view==View.Chat)conversation.Enqueue(wav);
+                if(view==View.Chat)
+                {
+                    if(conversation.Enqueue(wav))repeatPhraseUntil=0;
+                    else repeatPhraseUntil=Now+2.5f;
+                }
                 else Process(wav,topic);
             }
             finally{Destroy(mono);}
         }
-        catch(Exception)
+        catch(Exception ex)
         {
-            if(view==View.Chat)return;
+            if(view==View.Chat)
+            {
+                if(!(ex is InvalidOperationException))Debug.LogWarning("[SpeakRoom] Audio: "+ex.GetType().Name);
+                repeatPhraseUntil=Now+2.5f;
+                return;
+            }
             error=L("I couldn't hear that. Please try again.","没有听清，请再试一次。");
             if(!topic){turn=Turn.Wait;listenAt=Now+1.7f;}
             Draw();

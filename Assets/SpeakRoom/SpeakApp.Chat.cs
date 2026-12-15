@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed partial class SpeakApp
 {
     bool choosingRoom, chatMandarin, listening, cameraReady, cameraFailed;
-    float cameraDeadline;
+    float cameraDeadline,repeatPhraseUntil;
     ConversationCaptions conversation;
     string lastSource="",lastTranslation="";
     TMP_Text chatStatus,chatSource,chatTranslation;
@@ -62,9 +62,10 @@ public sealed partial class SpeakApp
     {
         if(!cameraReady || cameraFailed || listening)return;
         error="";
+        repeatPhraseUntil=0;
         try
         {
-            if(conversation!=null && conversation.CanRetry)
+            if(conversation!=null && conversation.Failed)
             {
                 conversation.Retry();
             }
@@ -85,6 +86,7 @@ public sealed partial class SpeakApp
     void StopChat()
     {
         listening=false;
+        repeatPhraseUntil=0;
         if(view==View.Chat)StopMic(false);
         conversation?.Dispose();
         conversation=null;
@@ -122,7 +124,7 @@ public sealed partial class SpeakApp
             listening=false;
             StopMic(false);
             error=conversation.CanRetry?L("Translation failed. Retry without repeating.","翻译失败，可直接重试，无需重说。"):
-                L("No transcript. Check the connection and try again.","未获得原文，请检查网络后重试。");
+                L("No transcript. Check the connection, restart captions and repeat.","未获得原文，请检查网络，重新开启字幕后再说一遍。");
             Draw();
             return;
         }
@@ -150,7 +152,7 @@ public sealed partial class SpeakApp
         if(cameraReady && !cameraFailed)
         {
             Button(chatMandarin?L("Mandarin → English","普通话 → 英语"):L("English → Mandarin","英语 → 普通话"),
-                -64,-143,454,78,SwapChat,false,28);
+                -84,-143,416,78,SwapChat,false,28);
             if(listening)Button(L("Pause","暂停"),337,-143,382,78,PauseChat,true);
             else Button(conversation!=null && conversation.CanRetry?L("Retry translation","重试翻译"):L("Start captions","开始字幕"),
                 337,-143,382,78,StartChat,true);
@@ -171,6 +173,7 @@ public sealed partial class SpeakApp
             error.Length>0?error:
             !listening?L("Microphone off","麦克风已关闭"):
             conversation.Full && !recording?L("Catching up. Microphone paused.","正在处理字幕，收音暂时暂停。"):
+            Now<repeatPhraseUntil?L("I couldn’t hear that. Please repeat.","没有听清，请再说一遍。"):
             conversation.Busy?L("Listening and translating…","正在收音和翻译…"):
             L("Listening • Pause briefly between phrases","正在收音，请在句间稍作停顿");
         chatTranslation.text=lastSource.Length>0?lastTranslation:

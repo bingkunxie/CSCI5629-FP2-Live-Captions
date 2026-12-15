@@ -75,6 +75,13 @@ public class SpeakRoomPlacementTests
             Assert.AreEqual(floor+Vector3.up*.425f,body.position);
             Assert.Less(Quaternion.Angle(face,body.rotation),.01f);
             Assert.IsFalse(learner.gameObject.activeSelf);
+            // This seat happens to put the torso exactly at its standing height.
+            var knee=body.Find("Room legs/Knee");
+            var standing=knee.localPosition;
+            Place(.852f);
+            Assert.Less(knee.localPosition.z,standing.z-.3f,"The legs must bend even when the torso stays put");
+            Place(0);
+            Assert.AreEqual(standing,knee.localPosition);
             Place(.48f);
             Assert.That(body.position.y+.427f,Is.EqualTo(.66f).Within(.001f));
             Assert.IsTrue(body.Find("Room legs").gameObject.activeSelf);

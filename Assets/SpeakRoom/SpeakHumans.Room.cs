@@ -6,7 +6,7 @@ public partial class SpeakHumans
     Transform examiner, studioLegs, roomLegs;
     readonly Transform[] thighs=new Transform[2], knees=new Transform[2],
         shins=new Transform[2], shoes=new Transform[2];
-    bool inRoom;
+    bool inRoom,seatedInRoom;
     const float HipLift=.425f;
     public const float StandingHeight=1.78f;
 
@@ -31,8 +31,9 @@ public partial class SpeakHumans
         bool seated=seatHeight>0;
         float lift=seated?seatHeight-.427f:HipLift;
         var position=floor+Vector3.up*lift;
-        if(inRoom && examiner.position==position && examiner.rotation==rotation)return;
-        inRoom=true;
+        // A high seat can put the torso at exactly the standing height.
+        if(inRoom && seatedInRoom==seated && examiner.position==position && examiner.rotation==rotation)return;
+        inRoom=true;seatedInRoom=seated;
         student.gameObject.SetActive(false);
         studioLegs.gameObject.SetActive(false);
         roomLegs.gameObject.SetActive(true);

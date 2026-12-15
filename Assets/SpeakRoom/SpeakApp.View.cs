@@ -128,7 +128,7 @@ public sealed partial class SpeakApp
     void Header(string title)=>Label(surface,title,0,189,1000,95,43,ink,true,true);
     void SwitchUI()
     {
-        zh=!zh;brain?.SetUI(zh);error=turn==Turn.Failed?L("Please retry.","请重试。"):"";Draw();
+        zh=!zh;brain?.SetUI(zh);error=error.Length>0?L("Please retry.","请重试。"):"";Draw();
     }
     void CustomPanel()
     {

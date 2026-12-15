@@ -18,7 +18,7 @@ public sealed partial class SpeakApp
     Light roomLight;
     Color studioColor;
     CameraClearFlags studioClear;
-    bool realRoom,hasPlace,moving,autoSit=true;
+    bool realRoom,hasPlace,moving,invalidDrag,autoSit=true;
     int scanId, highlighted=-1;
     float floorY;
     Vector3 examinerFloor,menuOrigin;
@@ -207,7 +207,7 @@ public sealed partial class SpeakApp
     void BeginPlacement()
     {
         if(!assigned){ChooseExaminer();assigned=true;ShowExaminer(actor);}
-        view=View.Place;moving=false;waitForRelease=true;
+        view=View.Place;invalidDrag=moving=false;waitForRelease=true;
         AlignMenu();
         if(!hasPlace)
         {
@@ -240,10 +240,12 @@ public sealed partial class SpeakApp
     void PlacementText()
     {
         if(!placementHint)return;
-        placementHint.text=moving && highlighted>=0?L("Release to sit. Drag back to the floor to stand.","松开即可坐下，拖回地面即可站立。"):
+        placementHint.text=invalidDrag?L("Invalid spot. Keep dragging, or release to cancel.","这里无法放置，请继续拖动或松开取消。"):
+            moving && highlighted>=0?L("Release to sit. Drag back to the floor to stand.","松开即可坐下，拖回地面即可站立。"):
             moving?L("Release to stand here.","松开即可站在这里。"):
             hasPlace?L("Drag again to move, or select Done.","可再次拖动，或选择完成。"):
-            autoSit && seats.Count>0?L("Hold the right trigger. Drag to the floor or a highlighted seat.","按住右扳机，拖到地面或高亮的座位上。"):
+            autoSit && seats.Count==0?L("No low seats found. Aim at clear floor and hold the right trigger.","未找到合适的座位。请指向空地并按住右扳机。"):
+            autoSit?L("Hold the right trigger. Drag to the floor or a highlighted seat.","按住右扳机，拖到地面或高亮的座位上。"):
             L("Point at clear floor and hold the right trigger to place.","指向空地，按住右扳机放置。");
     }
     void Highlight(int index)
@@ -306,7 +308,7 @@ public sealed partial class SpeakApp
             else humans.gameObject.SetActive(false);
         }
         if(moving)waitForRelease=true;
-        moving=false;
+        invalidDrag=moving=false;
         Highlight(-1);
         PlacementText();
     }
@@ -326,7 +328,9 @@ public sealed partial class SpeakApp
             return;
         }
         bool hit=FindPlace(ray,out float d,out var point,out int index);
-        bool changed=highlighted!=(hit?index:-1);
+        bool invalid=moving && !hit;
+        bool changed=highlighted!=(hit?index:-1) || invalid!=invalidDrag;
+        invalidDrag=invalid;
         Highlight(hit?index:-1);
         if(hit)
         {
