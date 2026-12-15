@@ -61,9 +61,12 @@ public partial class SpeakHumans
             -.0016f*G(x,y+.076f,.018f,.005f)
             +.0042f*G(x,y+.090f,.024f,.012f)
             // Bridge, tip, alae, columella and the two ridges of the philtrum.
-            +.0108f*G(x,y+.018f,.0105f,.030f)
-            +.0123f*G(x,y+.033f,.011f,.010f)
-            +.0076f*G(a-.0114f,y+.0375f,.0066f,.0067f)
+            +.0103f*G(x,y+.018f,.011f,.030f)
+            +.0108f*G(x,y+.033f,.010f,.0102f)
+            +.0067f*G(a-.0114f,y+.0375f,.0063f,.0064f)
+            -.0011f*G(a-.0165f,y+.0375f,.0026f,.0048f)
+            +.0011f*G(a-.043f,y+.018f,.023f,.015f)
+            -.00086f*G(a-.028f,y+.057f,.0051f,.0052f)
             +.0035f*G(x,y+.041f,.0040f,.0048f)
             +.0014f*G(a-.004f,y+.051f,.0032f,.0075f);
         if(Actor!=0) relief+=PortraitRelief(x,y);
@@ -95,13 +98,27 @@ public partial class SpeakHumans
             +.23f*G(x-.011f,y+.036f,.004f,.0028f));
         float tone=.018f*(PerlinNoise(57*u,82*v)-.5f)+.017f*(PerlinNoise(12*u,17*v)-.5f);
         if(Actor!=0) c=PortraitColor(c,x,y,u,v);
+        float cheek=G(x-.035f,y+.024f,.026f,.015f);
+        if(cheek>.045f)
+        {
+            // A few warm freckles at the high points of the cheeks and nose.
+            float fleck=SmoothStep(0,1,(PerlinNoise(109*u+Actor,148*v)-.70f)*6);
+            float tint=Actor==0?.21f:Actor==2?.085f:.061f;
+            c=Color.Lerp(c,Paint("854135"),cheek*fleck*tint);
+            c=Color.Lerp(c,Paint("DB6E59"),cheek*(Actor==1?.05f:.095f));
+        }
+        float underEye=G(x-.032f,y+.0077f-.22f*Abs(x-.032f),.016f,.0022f);
+        float socket=G(x-.031f,y-.0068f,.019f,.0057f);
+        c=Color.Lerp(c,Paint("793D37"),.12f*underEye+.18f*socket);
+        c=Color.Lerp(c,Paint("FFCE9F"),.15f*G(x-.046f,y+.015f,.016f,.006f));
+        if(Actor==0)c=Color.Lerp(c,Paint("693031"),.075f*G(u-.194f,v-.287f,.006f,.004f));
         return new Color(c.r+tone,c.g+tone,c.b+tone);
     }
 
     Transform face;
     Grid visage,lipsTop,lipsBottom,mouth;
     readonly Grid[] eyes=new Grid[2],lids=new Grid[2],brows=new Grid[2];
-    readonly List<(int index,Vector3 neutral,Vector2 weights)> movingSkin=new(2300);
+    readonly List<(int index,Vector3 neutral,Vector2 weights)> movingSkin=new(4800);
     Material skin,hair,gold;
     float previousLift=-1,previousOpen=-1,previousSmile=-1,previousBlink=-1;
     float previousX,previousY,previousLidY,rounding,lastRounding;
@@ -111,8 +128,8 @@ public partial class SpeakHumans
         face=Joint(neck,"Eye line",P(0,.086f,-.065f));
         var rigid=Joint(face,"Portrait");
         Sculpt();
-        var iris=Painted("Cornea and iris",256,128,EyeColor);
-        iris.SetFloat("_Smoothness",.28f);
+        var iris=Painted("Cornea and iris",320,160,EyeColor);
+        iris.SetFloat("_Smoothness",.37f);
         var lidsMat=Painted("Eyelids",256,64,LidColor);
         var browMat=Painted("Brows",192,32,BrowColor);
         for(int i=0;i<2;i++)
@@ -136,15 +153,15 @@ public partial class SpeakHumans
             else if(Actor==2) Oval(rigid,"Gold stud",gold,P(s*.075f,-.040f,.058f),Vector3.one*.004f);
             float nose=Actor==1?1.28f:Actor==2?.87f:Actor==3?1.12f:1;
             float baseY=Actor==3?-.0437f:Actor==2?-.0402f:-.0417f;
-            Sweep(rigid,"Nostril",Dye(Actor==1?"502621":"683329"),t=>OnSkin(s*nose*(.0047f+t*.0076f),baseY+.00077f*Sin(t*PI)+.00072f*t,.00112f),
-                t=>.00138f*Pow(Max(0,Sin(t*PI)),.74f));
-            eyes[i]=Surface(face,"Eye",iris,24,6,null,s<0);
-            lids[i]=Surface(face,"Eyelids",lidsMat,48,7,null,s<0);
-            brows[i]=Surface(face,"Brow",browMat,24,3,null,s<0);
+            Sweep(rigid,"Nostril",Dye(Actor==1?"502621":"683329"),t=>OnSkin(s*nose*(.0047f+t*.0076f),baseY+.00094f*Sin(t*PI)+.00072f*t,.00145f),
+                t=>.00152f*Pow(Max(0,Sin(t*PI)),.74f));
+            eyes[i]=Surface(face,"Eye",iris,32,8,null,s<0);
+            lids[i]=Surface(face,"Eyelids",lidsMat,64,9,null,s<0);
+            brows[i]=Surface(face,"Brow",browMat,36,5,null,s<0);
         }
-        lipsTop=Surface(face,"Upper lip",Painted("Rose",96,32,(u,v)=>LipColor(u,v,false)),32,5);
-        lipsBottom=Surface(face,"Lower lip",Painted("Coral",96,32,(u,v)=>LipColor(u,v,true)),32,5,null,true);
-        mouth=Surface(face,"Mouth",Painted("Smile",192,96,MouthColor),32,5);
+        lipsTop=Surface(face,"Upper lip",Painted("Rose",160,48,(u,v)=>LipColor(u,v,false)),40,7);
+        lipsBottom=Surface(face,"Lower lip",Painted("Coral",160,48,(u,v)=>LipColor(u,v,true)),40,7,null,true);
+        mouth=Surface(face,"Mouth",Painted("Smile",256,96,MouthColor),40,7);
         if(Actor==0) Hair(rigid);
         else PortraitHair(rigid);
         Batch(rigid);
@@ -162,7 +179,7 @@ public partial class SpeakHumans
             Vector4 p=Profile(y);
             for(int i=0;i<=120;i++) depth[i,j]=FaceZ((i-60)*.001f,y,p);
         }
-        visage=Surface(face,"Face",Painted("Complexion",256,256,Complexion),100,92,(u,v)=>{
+        visage=Surface(face,"Face",Painted("Complexion",384,384,Complexion),132,116,(u,v)=>{
             // Concentrate the horizontal samples on the central facial features.
             float a=(u-.5f)*2*PI;
             a-=.58f*Sin(a);
@@ -198,7 +215,8 @@ public partial class SpeakHumans
     Vector3 Deform(Vector3 p,Vector2 w)
     {
         float drop=previousOpen*w.x,raise=previousSmile*w.y;
-        p.y+=.0036f*raise-.009f*drop;
+        p.x+=.0016f*raise*Sign(p.x);
+        p.y+=.0042f*raise-.010f*drop;
         p.z+=.0026f*drop-.0018f*raise;
         return p;
     }
@@ -217,23 +235,28 @@ public partial class SpeakHumans
     Color EyeColor(float u,float v)
     {
         float x=(u-.5f)*.048f,y=(v-.5f)*.024f;
-        float r=Sqrt(x*x+y*y)/(Actor==3?.00636f:.00668f);
+        float r=Sqrt(x*x+y*y)/(Actor==3?.00694f:.00722f);
         // A cool limbal shadow fades to warm pink only at the canthi.
-        Color c=Color.Lerp(Paint("DBD6D0"),Paint("A096A1"),.27f*G(r-1,0,.20f,1)+.067f*r*r);
+        Color c=Color.Lerp(Paint("F1E7DD"),Paint("9D8384"),.27f*G(r-1,0,.20f,1)+.067f*r*r);
         c=Color.Lerp(c,Paint("B87971"),.69f*SmoothStep(0,1,(Abs(x)-.0096f)/.0064f));
         if(r<1)
         {
             float a=Atan2(y,x);
             Color inner=Paint(Actor==3?"21414B":Actor==2?"311C1E":Actor==1?"45251D":"492521");
             Color outer=Paint(Actor==3?"84A9A6":Actor==2?"96603E":Actor==1?"B17740":"BF8643");
-            float fiber=.12f*Sin(43*a+3*r)+.11f*Cos(72*a-4*r)+.07f*Sin(19*a);
+            float fiber=.13f*Sin(43*a+3*r)+.12f*Cos(72*a-4*r)+.08f*Sin(19*a);
+            fiber+=.14f*G(r-.58f,0,.095f,1)*(.7f+Sin(a*38));
             c=Color.Lerp(inner,outer,.48f-67*y+fiber-.25f*G(r-.58f,0,.069f,1));
             c=Color.Lerp(c,Paint("231A20"),SmoothStep(0,1,(r-.79f)*5));
-            c=Color.Lerp(c,Paint("100F14"),SmoothStep(0,1,(.55f-r)*15));
+            c=Color.Lerp(c,Paint("16131D"),SmoothStep(0,1,(.60f-r)*17));
         }
         c=Color.Lerp(c,Paint("422A32"),.47f*SmoothStep(0,1,(y-.00071f)*232));
-        c=Color.Lerp(c,Color.white,Clamp01(1.84f*G(x+.002f,y-.0019f,.00117f,.00122f)));
-        return Color.Lerp(c,Paint("FFEDD5"),.86f*G(x-.0026f,y+.0020f,.00066f,.00067f));
+        // A broad cool window reflection, one warm catchlight and a wet lower rim.
+        c=Color.Lerp(c,Paint("B7DCE3"),.25f*G(x+.0017f,y-.0023f,.0047f,.0017f));
+        float glint=G(x+.0026f,y-.0020f,.00133f,.00149f);
+        c=Color.Lerp(c,Color.white,Clamp01(2.07f*glint));
+        c=Color.Lerp(c,Paint("FFE4B9"),.72f*G(x-.0034f,y+.0025f,.00081f,.00074f));
+        return Color.Lerp(c,Paint("DBA461"),.21f*G(r-.75f,y+.0044f,.15f,.0016f));
     }
 
     Color LidColor(float u,float v)
@@ -245,7 +268,8 @@ public partial class SpeakHumans
         {
             c=Color.Lerp(Paint("D29A7E"),Paint("A85D4F"),.32f+.35f*G(v-.73f,0,.09f,1));
             c=Color.Lerp(c,Paint("F0BA93"),.32f*G(v-.45f,0,.17f,1));
-            float lash=(Actor==1 || Actor==3?.097f:.13f)+q*.183f;
+            float lash=(Actor==1 || Actor==3?.092f:.132f)+q*.192f;
+            lash+=.084f*Pow(q,3)*Pow(Abs(Sin(89*q+3*v)),12);
             c=Color.Lerp(c,Paint("301E22"),SmoothStep(0,1,(lash-v)*22)*SmoothStep(0,1,q*5));
         }
         else
@@ -286,6 +310,7 @@ public partial class SpeakHumans
             if(Actor==1) {x=.0162f+.033f*u;center=.0325f;line-=.0011f*u;aperture=1.01f;}
             if(Actor==2) {x=.0168f+.0302f*u;center=.0315f;line+=.0012f*u-.0005f;aperture=.92f;}
             if(Actor==3) {x=.0178f+.031f*u;center=.0331f;line+=.0005f-.0022f*u*u;aperture=.89f;}
+            aperture*=Actor==0 || Actor==2?1.15f:1.105f;
             float low=line-aperture*b*(.00432f-.00102f*smile-.00105f*blink+.00172f*(u-.5f));
             float high=line+aperture*b*(.00526f+.17f*lift+.36f*gazeY-.00046f*smile+.0035f*(.5f-u));
             high=Lerp(high,low,blink);
@@ -309,13 +334,15 @@ public partial class SpeakHumans
             {
                 float v=(float)k/lid.rows;
                 float edge=line+b*(.0123f+lift*.16f);
-                float upper=high+Min(1,v*7)*.00098f*b+Max(0,(v*7-1)/6)*(edge-high-.00098f*b);
+                float lash=Min(1,v*lid.rows);
+                float upper=high+lash*.00113f*b+Max(0,(v*lid.rows-1)/(lid.rows-1))*(edge-high-.00113f*b);
+                float wing=SmoothStep(0,1,(u-.61f)*2.56f)*Sin(PI*Min(1,v*2.5f));
                 float lower=Lerp(low,line-.00792f*b,v);
                 float radius=Lerp(d+.00016f,.00032f,v)+.00021f*b*Sin(v*PI);
                 float rim=Lerp(d+.00016f,.00028f,v+.35f*v*(1-v));
                 float sx=s*(x+.0028f*v*(2*u-1));
                 int offset=k*(lid.cols+1);
-                lid.vertices[offset+j]=OnSkin(sx,upper,radius);
+                lid.vertices[offset+j]=OnSkin(sx+s*.0018f*wing,upper+.00137f*wing,radius+.0006f*wing);
                 lid.vertices[offset+lid.cols-j]=OnSkin(sx,lower,rim);
             }
         }
@@ -336,9 +363,10 @@ public partial class SpeakHumans
             float u=(float)j/g.cols;
             float x=.0137f+.0425f*u;
             float arch=Sin(PI*(u-.132f*Sin(u*PI)));
-            float h=.0146f+.0053f*arch-.0021f*u*u+.0005f*s+.0003f*smile;
+            float h=.0148f+.0054f*arch-.0021f*u*u+.00038f*s+.00035f*smile;
+            h+=s*.0011f*smile*arch+.00049f*Sin(7*u+s)*smile;
             h+=lift*(1-.56f*u)*(.94f+.15f*s);
-            float width=.0053f*Pow(Max(0,1-u),.52f)*(.18f+.82f*Pow(SmoothStep(0,1,u*5.3f),.48f));
+            float width=.00597f*Pow(Max(0,1-u),.52f)*(.18f+.82f*Pow(SmoothStep(0,1,u*5.3f),.48f));
             width*=1+.039f*Sin(43*u+s)+.039f*Sin(77*u);
             if(Actor==1){width*=1.43f;h+=.0008f-.0028f*arch;x*=1.055f;}
             if(Actor==2){width*=.89f;h+=.0021f-.0013f*arch+.0025f*u;}
@@ -419,16 +447,16 @@ public partial class SpeakHumans
             if(Actor==2) x*=.94f;
             if(Actor==3) x*=1.045f;
             float curve=Actor==3?.83f:Actor==1?.90f:1;
-            float line=-.0622f+(.0017f+.00435f*smile-.00135f*open)*curve*u*u
+            float line=-.0622f+(.00085f+.0038f*smile-.00135f*open)*curve*u*u
                 +.00062f*smile*u*(Actor==2?-1:1)-.00039f*G(u,0,.20f,1);
             // Separate the rounded corners of the opening from the vermilion
             // border. Both still converge on the same pair of moving points.
             float gap=Pow(b,.80f)*SmoothStep(0,1,b*5.2f);
             float top=line+(.0042f*open+.0014f*smile*smile+.00032f*G(Abs(u)-.34f,0,.23f,1))*gap;
-            float bottom=line-(.00048f+.0054f*open+.0023f*smile*smile)*gap;
+            float bottom=line-(.00027f+.0069f*open+.00165f*smile*smile)*gap;
             float outline=Pow(b,.79f);
-            float upperWidth=outline*(.0042f+.0013f*G(Abs(u)-.26f,0,.17f,1)-.00061f*smile);
-            float lowerWidth=outline*(.0064f-.0013f*open-.0012f*smile)*(1-.28f*u*u);
+            float upperWidth=outline*(.00465f+.0013f*G(Abs(u)-.26f,0,.17f,1)-.00061f*smile);
+            float lowerWidth=outline*(.00685f-.0013f*open-.0012f*smile)*(1-.28f*u*u);
             float fullness=Actor==1?1.27f:Actor==3?.81f:1;
             upperWidth*=fullness;
             lowerWidth*=fullness;
@@ -439,7 +467,7 @@ public partial class SpeakHumans
                 int idx=j+k*(mouth.cols+1);
                 mouth.vertices[idx]=OnSkin(x,Lerp(bottom,top,v),.00070f);
                 mouth.uv[idx]=new Vector2((1+u)*.5f,Lerp(.10f+.32f*smile*smile*(1-open),.48f+.52f*expose,v));
-                float d=.00072f+b*((.00092f+.0028f*purse)*(1-v)+.00076f*Sin(PI*v)-.00031f*v);
+                float d=.00061f+b*((.00102f+.0028f*purse)*(1-v)+.00104f*Sin(PI*v)-.00033f*v);
                 lipsTop.vertices[idx]=OnSkin(x,top+v*upperWidth,d);
                 lipsBottom.vertices[idx]=OnSkin(x,bottom-v*lowerWidth,d+.00031f*b*Sin(PI*v));
             }
@@ -499,21 +527,21 @@ public partial class SpeakHumans
             -.010f*G(a+.37f,0,.52f,1)-.002f*G(a-.12f,0,.16f,1);
         float b=Lerp(Asin(edge/.129f),.5f*PI,v);
         float t=Flow(u,v);
-        float lift=.00105f*Sin(57*t+.72f*Sin(24*t))
+        float lift=.00086f*Sin(57*t+.72f*Sin(24*t))
             +.0094f*G(a+.61f,v-.30f,.80f,.31f)
             -.0044f*G(a-PartAngle,v-.13f,.065f,.41f);
         lift*=1-SmoothStep(0,1,(v-.67f)*3);
-        float side=.086f-.005f*G(Cos(a),v,.39f,.21f);
+        float side=.084f-.005f*G(Cos(a),v,.39f,.21f);
         return P((side+lift)*Sin(a)*Cos(b)-.0048f*Sin(b)*Sin(b),
                  (.129f+lift)*Sin(b),.085f-(.102f+lift)*Cos(a)*Cos(b));
     }
 
     void Hair(Transform t)
     {
-        var chestnut=Painted("Brushed chestnut",256,384,Chestnut);
+        var chestnut=Painted("Brushed chestnut",384,512,Chestnut);
         chestnut.SetFloat("_Smoothness",.31f);
-        Surface(t,"Side part",chestnut,96,48,Scalp,false,true);
-        Surface(t,"Hairline",hair,96,4,(u,v)=>{
+        Surface(t,"Side part",chestnut,128,60,Scalp,false,true);
+        Surface(t,"Hairline",hair,128,5,(u,v)=>{
             var edge=Scalp(u,0);
             var root=P(edge.x*.72f,edge.y+.008f,Lerp(.078f,edge.z,.67f));
             var p=Vector3.Lerp(root,edge,v);
@@ -530,12 +558,12 @@ public partial class SpeakHumans
                 float u=.5f+s*q*(s<0?.35f:.25f);
                 var p=Scalp(u,.01f+q*q*.11f+v*.19f*f);
                 float a=PartAngle+(u-.5f)*2*PI;
-                float volume=(.0027f+.0061f*Sin(v*PI))*f-.0016f;
+                float volume=(.0027f+.0061f*Sin(v*PI)+.00047f*Sin(22*v+q*4))*f-.0016f;
                 p+=P(Sin(a),0,-Cos(a))*volume;
                 p.y-=(s<0?.014f:.006f)*f*(1-v);
                 return p;
             }
-            var fringe=Surface(t,"Swept fringe",chestnut,36,12,Lock,s<0);
+            var fringe=Surface(t,"Swept fringe",chestnut,56,24,Lock,s<0);
             for(int i=0;i<fringe.uv.Length;i++)
             {
                 var uv=fringe.uv[i];
@@ -543,6 +571,15 @@ public partial class SpeakHumans
             }
             fringe.mesh.uv=fringe.uv;
             Sweep(t,"Loose strand",hair,q=>Lock(q,0)-Vector3.up*.00035f*Sin(q*PI),q=>.00116f*Sin(PI*q),32,5);
+            for(int j=0;j<3;j++)
+            {
+                float k=j;
+                Sweep(t,"Soft temple lock",chestnut,q=>{
+                    float arc=Sin(q*PI);
+                    return P(s*(.061f+.012f*q-.0047f*arc+.0014f*k+.0026f*Sin(6*q+k*.47f)),
+                        .043f-(.077f+.006f*k)*q,.027f+.025f*q-.021f*arc+.0045f*k);
+                },q=>(.0024f-.0008f*k)*Pow(1-q,.66f),25,6);
+            }
             Sweep(t,"Temple",hair,q=>P(s*(.064f+.008f*Sin(q*2.4f)),.044f-.071f*q,
                 .032f+.023f*q-.006f*Sin(PI*q)),q=>.0052f*Pow(1-q,.70f),18);
             Sweep(t,"Tendril",hair,q=>P(s*(.066f+.0063f*Sin(q*3)),.033f-.064f*q,

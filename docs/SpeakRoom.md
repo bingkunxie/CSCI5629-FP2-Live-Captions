@@ -41,6 +41,14 @@ The app uses the Meta XR Scene API and MR Utility Kit locally. The app does not 
 5. Look right for the full transcript. Larger originals appear above smaller translations as each turn completes. Either thumbstick scrolls up or down. You can also pinch the board and drag the text with your right hand, or drag with the right trigger. Older turns stay in place while you read. Scroll to the bottom or select Back to latest to follow new turns again. Hide board / Show board changes visibility during the session. Mock exam defaults to hidden captions and uses more formal prompts. Both modes are timed practice, without official grading.
 6. Pause to take a break. Repeat replays the current question. Finish requests coaching based on the most recent six answers. Speech and text go through the UMN course services. Session answers are temporary. Feedback explanations follow your interface language, while suggested phrasing follows the language you practice. The app checks that the quoted phrase appears in your transcript and retries once if the response cannot be used. If both attempts fail, a labeled local exercise uses your latest answer. Select Refresh feedback to request coaching again.
 
+## Avatars and studio
+
+The four examiners use the same animated portrait in both room modes. The project generates their faces, hair, clothing and skin textures in Unity. The existing Meta XR hand models are still used. Brief glances, blinks, breathing and changes in posture follow the interaction cues. These motions use no camera input.
+
+The studio combines the furniture, flowers, pottery and window scenery into five static meshes. The foreground pines provide parallax as you lean, while the distant lake and the framed print share a texture. The oak desk remains 75 cm high for hand placement.
+
+In the Unity Editor, the studio has 34,456 triangles. The head meshes, including hair and facial features, have 67,824 triangles for Sarah, 71,204 for Marcus, 83,984 for Lin and 69,992 for David. Only one examiner appears at a time. Run `SpeakRoomArtTests` in Edit Mode to check mesh reuse while speaking and changing pose, the studio mesh count and desk height. Check frame timing separately on the headset.
+
 ## Build and test
 
 Use the existing course network route and keep credentials outside the repository. Run from the project root with the Editor closed. Use your own absolute key-file path in UMN_GATEWAY_KEY_FILE. On eduroam the standalone app can use direct access. For USB, run the relay in a separate terminal on a Mac with gateway access.

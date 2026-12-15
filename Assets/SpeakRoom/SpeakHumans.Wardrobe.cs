@@ -14,7 +14,9 @@ public partial class SpeakHumans
                 float dye=PerlinNoise(19*u,15*v)-.5f;
                 float weave=PerlinNoise(137*u,142*v)-.5f;
                 float chalk=Actor==1?.093f*Pow(Abs(Cos(PI*u*38)),22):0;
-                return shade*(.986f+.034f*fiber+.109f*dye+.105f*weave+chalk);
+                float form=SmoothStep(0,1,Abs(2*u-1));
+                float fold=Sin(v*23+5*Cos(18*u))*Sin(u*21)*Sin(PI*v);
+                return shade*(.98f+.059f*fiber+.138f*dye+.136f*weave+chalk+.035f*fold+.065f*form);
             });
             cloth.SetFloat("_Smoothness",Actor==2?.27f:.14f);
             return cloth;
@@ -72,7 +74,7 @@ public partial class SpeakHumans
             _=>Min(.074f,.023f+.0081f*r)
         };
 
-        Surface(body,"Tailored jacket",suit,64,52,(u,v)=>{
+        Surface(body,"Tailored jacket",suit,80,58,(u,v)=>{
             float r=9.65f*v;
             var p=cut(r);
             float a=Asin(Min(.997f,Opening(r)/(p.y+.004f)));
@@ -112,7 +114,8 @@ public partial class SpeakHumans
                     float width=.012f+.027f*Sin(PI*v)+.015f*Sin(PI*v*v);
                     return front(s*(Opening(r)-.002f+u*width),r,.006f+.006f*Sin(PI*u));
                 }
-                Surface(body,"Shawl collar",facing,12,44,Shawl,s<0);
+                Surface(body,"Shawl collar",facing,18,48,Shawl,s<0);
+                LapelEdge(body,facing,Shawl);
                 Sweep(body,"Satin cord",facing,t=>Shawl(.04f,t),t=>.0018f,36);
                 Sweep(body,"Facing seam",seam,t=>Shawl(1,t),t=>.001f,36);
             }
@@ -124,7 +127,8 @@ public partial class SpeakHumans
                     float width=.008f+(wool?.046f:.061f)*Sin(1.73f*v);
                     return front(s*(Opening(r)-.004f+u*width),r,.007f+.005f*Sin(PI*u)*v);
                 }
-                Surface(body,"Lapel",facing,14,32,Lapel,s<0);
+                Surface(body,"Lapel",facing,18,38,Lapel,s<0);
+                LapelEdge(body,facing,Lapel);
                 Sweep(body,"Roll line",facing,t=>Lapel(0,t),t=>.0021f,28);
                 Sweep(body,"Lapel shadow",seam,t=>Lapel(1,t),t=>.0012f*Sin(PI*t),28);
                 Surface(body,"Notched collar",facing,14,16,(u,v)=>{
@@ -179,6 +183,8 @@ public partial class SpeakHumans
             Surface(body,"Breast pocket",facing,18,4,(u,v)=>
                 front(.086f+.073f*u,4.40f+.15f*u+.22f*v,.011f));
             DressTie(body,front);
+            Sweep(body,"Brushed tie bar",gold,t=>front(.044f*t-.02f,4.81f+.034f*t,.015f),
+                t=>.0029f,14,8);
         }
     }
 

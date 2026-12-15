@@ -181,6 +181,8 @@ public partial class SpeakHumans
             Section(1.012f,.022f,.022f),Section(1.05f,.001f,.001f));
         if(examiner)
         {
+            SleeveCreases(upper,true,s);
+            SleeveCreases(lower,false,s);
             // Small stitched cuff buttons on the outer sleeve follow the wrist.
             var trim=Dye(Actor switch { 1=>"101D32", 2=>"C69B69", 3=>"563C2A", _=>"143738" },.35f);
             for(int k=0;k<3;k++)

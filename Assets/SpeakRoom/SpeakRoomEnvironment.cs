@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 using static UnityEngine.Mathf;
 
 /// <summary>Static, metre-scale set for the seated speaking session.</summary>
-public sealed class SpeakRoomEnvironment : MonoBehaviour
+public sealed partial class SpeakRoomEnvironment : MonoBehaviour
 {
     const float PrintY = 2.09f;
     const float Shelf = .718f, LampX = .77f;
@@ -29,17 +29,17 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
         built = true;
         oak=oakShader;
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(.82f,.86f,.9f);
-        RenderSettings.ambientEquatorColor = new Color(.72f,.73f,.75f);
-        RenderSettings.ambientGroundColor = new Color(.63f,.555f,.485f);
+        RenderSettings.ambientSkyColor = new Color(.87f,.90f,.95f);
+        RenderSettings.ambientEquatorColor = new Color(.73f,.75f,.76f);
+        RenderSettings.ambientGroundColor = new Color(.66f,.57f,.505f);
         var daylight = Child("Window light").AddComponent<Light>();
         daylight.type = LightType.Directional;
         daylight.color = new Color(1, .96f, .91f);
-        daylight.intensity = 1.05f;
+        daylight.intensity = .96f;
         daylight.shadows = LightShadows.None;
-        daylight.transform.localRotation = Quaternion.LookRotation(new Vector3(.79f, -.91f, .82f));
+        daylight.transform.localRotation = Quaternion.LookRotation(new Vector3(.73f, -.72f, .98f));
 
-        palette = new Texture2D(128, 128, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        palette = new Texture2D(128, 256, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
         Shell();
         Window();
         Cabinet();
@@ -47,6 +47,7 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
         Chair(0, -1);
         Chair(1.95f, 1);
         Desk();
+        StudioDetails();
         palette.Apply(false, true);
         Finish("Interior", palette);
         Backdrop();
@@ -75,6 +76,7 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
     void Finish(string label, Texture2D texture)
     {
         var mesh = new Mesh { name = label };
+        if(points.Count>65535)mesh.indexFormat=IndexFormat.UInt32;
         mesh.SetVertices(points);
         mesh.SetUVs(0, uv);
         mesh.SetTriangles(triangles, 0);
@@ -113,7 +115,7 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
             for (int i = 0; i < palette.width; i++)
                 palette.SetPixel(i, row, baseColor * (i / 100f));
         }
-        return new Vector2((shade * 100 + .5f) / 128, (row + .5f) / 128);
+        return new Vector2((shade * 100 + .5f) / 128, (row + .5f) / palette.height);
     }
 
     void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int hex, float lower = 1, float upper = 1)
@@ -331,39 +333,7 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
             Box(-2.81f,y,1.905f,.108f,.017f,3.59f,0xE5C197);
         }
 
-        // Parallax layers outside the glazing. A pale horizon, tree line and distant buildings.
-        Quad(new(-12,-4,12), new(-12,8,12), new(6,8,12), new(6,-4,12), 0xBFE5FE, 1.26f, .87f);
-        Quad(new(-12,-4,-8), new(-12,8,-8), new(-12,8,12), new(-12,-4,12), 0xC6E7FF, 1.26f, .89f);
-        Quad(new(-12,-.53f,-8),new(-12,-.53f,12),new(6,-.53f,12),new(6,-.53f,-8),0x93A984,.78f,1.04f);
-        for (int i = 0; i < 16; i++)
-        {
-            float angle = i*.154f+.06f;
-            Vector3 peak = new(-10.8f*Sin(angle),2.02f+.55f*Sin(i*1.87f),10.8f*Cos(angle));
-            Turn(peak,0xB1CBD1,10,(-2.7f,2.2f,.91f),(-.36f,1.21f,.99f),(0,.03f,1.04f));
-        }
-        for (int i = 0; i < 9; i++)
-        {
-            float height = 2.5f + .61f*Sin(i*4.3f);
-            Vector3 p = i < 4 ? new(-8.3f+i*1.72f, height/2-1, 9.2f) : new(-9, height/2-1, 7-(i-4)*2);
-            Box(p.x, p.y, p.z, 1.65f, height, 1.83f, 0xBCD3DC);
-            for (int j = 0; j < 3; j++)
-                Box(p.x, height-1.23f-j*.4f, p.z, 1.67f, .18f, 1.85f, 0x94B9C9);
-        }
-        int[] foliage = { 0x769B87, 0x97B380, 0xB2BD7E, 0x7EA77B };
-        for (int i = 0; i < 19; i++)
-        {
-            float angle = i * .113f + .24f;
-            float distance = Range(5.4f,7.1f);
-            Vector3 p = new(-distance*Sin(angle), Range(.47f,1.29f), distance*Cos(angle)+.9f);
-            Rod(p-2.4f*Y,p,.091f,.05f,0x746F55,6);
-            for (int j = -1; j <= 1; j++)
-            {
-                Vector3 crown = p + new Vector3(.42f*j*Cos(angle),j==0 ? .34f : 0,.42f*j*Sin(angle));
-                float h = Range(.46f,.72f);
-                Turn(crown,foliage[i%foliage.Length],8,(-h,.06f,.61f),(-.58f*h,.48f,.79f),
-                    (.14f*h,.54f,.95f),(.78f*h,.35f,1.03f),(h,.008f,1.09f));
-            }
-        }
+        Pines();
     }
 
     float Range(float a, float b) => Lerp(a, b, (float)random.NextDouble());
@@ -498,8 +468,15 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
                 shade += .137f*Exp(-Pow((daylight-1.32f)*1.51f,2))*(1-u);
                 shade -= .059f*Exp(-Pow((daylight-1.53f)*8,2))*(1-u);
                 float pool = (x-LampX)*(x-LampX)+(y-1.08f)*(y-1.08f);
-                Color plaster = Color.Lerp(RGB(0xB0C8BD),RGB(0xFFDB9D),.8f*Exp(-pool*8));
-                return plaster*(shade+.15f*Exp(-pool*13)+Range(-.009f,.009f));
+                Color plaster = Color.Lerp(RGB(0x79A49D),RGB(0xFFD68C),.93f*Exp(-pool*6.65f));
+                // Two diffuse streaks from the corner window and indirect light at the ceiling.
+                float sash=y+.78f*x;
+                float light=SmoothStep(0,1,(sash-.89f)*5)*SmoothStep(0,1,(2.31f-sash)*5);
+                light*=1-.86f*Exp(-Pow((sash-1.79f)*15,2));
+                float leaf=PerlinNoise(6*x+4,5*y+4);
+                float glow=light*(1-u)*(.09f+.37f*leaf);
+                plaster=Color.Lerp(plaster,RGB(0xFFF1BD),glow+.31f*Exp(-Abs(2.955f-y)*7));
+                return plaster*(shade+.19f*Exp(-pool*13)+glow*.34f+Range(-.009f,.009f));
             }
             if (row < 416)
             {
@@ -508,6 +485,7 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
                 distance = Min(distance,Max(Abs(x-1.166f)-.164f,Abs(z-3.465f)-.114f));
                 foreach (float center in centers)
                     distance = Min(distance,Sqrt((x-center)*(x-center)+(z-3.46f)*(z-3.46f))-.092f);
+                distance=Min(distance,Sqrt((x+.469f)*(x+.469f)+(z-3.445f)*(z-3.445f))-.064f);
                 float grain = Sin(320*z+Sin(8*x+26*z))*.023f;
                 float occlusion = .45f*Exp(-Max(0,distance)*19)+.1f*Exp(-(3.72f-z)*9);
                 return RGB(Oak)*(1.02f+grain-occlusion+Range(-.018f,.018f));
@@ -708,7 +686,9 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
             float x = (u-.5f)*1.59f, z = .42f+v*1.12f;
             float journal = Max(Abs(x+.566f)-.09f,Abs(z-.863f)-.121f);
             float mug = (x+.521f)*(x+.521f) + (z-1.283f)*(z-1.283f);
-            float shade = 1-.24f*Clamp01(1-journal*33)-.28f*Exp(-mug*111);
+            float pot=(x-.625f)*(x-.625f)+(z-1.31f)*(z-1.31f);
+            float shade=1-.24f*Clamp01(1-journal*33)-.28f*Exp(-mug*111)-.39f*Exp(-pot*136);
+            shade-=.129f*Exp(-Pow((x-.722f)*7,2)-Pow((z-1.338f)*12,2));
             // Broad light from the side window and diffused shadows from its mullions.
             float window = z-.32f*x;
             float band = Exp(-Pow((window-.79f)/.067f,2))+Exp(-Pow((window-1.43f)/.075f,2));
@@ -718,24 +698,18 @@ public sealed class SpeakRoomEnvironment : MonoBehaviour
             shade *= 1-.15f*Exp(-Pow((z-1.58f)*6,2)-x*x*9);
             float plank = Abs(Repeat(wave*6+.09f,1)-.5f);
             float wood = 1-.03f*Exp(-plank*plank*8600)+.01f*Sin(5*Floor(wave*6+.09f));
-            return RGB(0xD9AA7C)*(1.02f-.105f*u+grain+.109f*sun-.065f*band+Range(-.016f,.016f))*shade*wood;
+            return RGB(0xCD996E)*(1.02f-.13f*u+grain+.19f*sun-.12f*band+Range(-.016f,.016f))*shade*wood;
         }));
     }
 
     void Print()
     {
         Quad(new(-.823f,PrintY-.362f,3.68f), new(-.823f,PrintY+.362f,3.68f), new(.823f,PrintY+.362f,3.68f), new(.823f,PrintY-.362f,3.68f), -1);
-        Finish("Coastal print", Surface(512,256,(u,v) =>
-        {
-            float dx = (u-.677f)*2.27f, dy = v-.684f;
-            Color color = dx*dx+dy*dy < .024f ? RGB(0xF59662) : Color.Lerp(RGB(0xFFD8AB),RGB(0xF8EEDF),v);
-            if (v < .53f+.082f*Sin(13*u)+.03f*Sin(28*u)) color = RGB(0xC9BBB0);
-            if (v < .425f+.088f*Sin(14*u+3)+.046f*Sin(8*u)) color = RGB(0x8FACA6);
-            if (v < .37f) color = RGB(0xB3D1C9);
-            if (v < .37f && Abs(dx) < .16f+.04f*Sin(v*230) && Sin(v*153)>.39f) color = RGB(0xFFE0AE);
-            if (v < .26f+.17f*Sin(6*u+1.9f)+.032f*Sin(17*u)) color = RGB(0x457C7A);
-            if (v < .115f+.121f*Sin(6*u-2.5f)+.038f*Sin(13*u)) color = RGB(0x244F53);
-            return color * Range(.986f,1.014f);
-        }));
+        // The picture and the view share a texture. Leave a gutter for mip filtering.
+        for(int i=0;i<4;i++)uv[i]=new Vector2(uv[i].x,.009f+.482f*uv[i].y);
+        Panorama();
+        Finish("Coastal print", Surface(1024,1024,(u,v) => v<.5f
+            ? Lake(u,Clamp01((v-.009f)/.482f))*Range(.97f,1.02f)
+            : Skyline(u,Clamp01((v-.509f)/.482f))));
     }
 }

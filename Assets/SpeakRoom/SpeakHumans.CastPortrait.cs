@@ -132,7 +132,7 @@ public partial class SpeakHumans
     void Hairline(Transform parent,System.Func<float,float,Vector3> cap)
     {
         // Reuse the same boundary samples as the cap so the two edges meet.
-        int columns=Actor==1?156:Actor==2?144:128;
+        int columns=Actor==1?156:144;
         Surface(parent,"Hairline",hair,columns,6,(u,v)=>{
             var edge=cap(u,0);
             var root=P(edge.x*.78f,edge.y+.009f,Lerp(.081f,edge.z,.71f));
@@ -181,6 +181,7 @@ public partial class SpeakHumans
         crop.SetFloat("_Smoothness",.19f);
         Surface(parent,"Tapered curls",crop,156,78,Cap,false,true);
         Hairline(parent,Cap);
+        CurlCrown(parent,crop,Cap);
         for(int s=-1;s<=1;s+=2)
             Sweep(parent,"Sideburn",crop,t=>P(s*(.067f+.0089f*Sin(2.07f*t)),.042f-.057f*t,.039f+.013f*t),
                 t=>.0054f*Sin(PI*Pow(t,.88f)));
@@ -197,7 +198,7 @@ public partial class SpeakHumans
             float spread=width*(.68f+.32f*Sin(v*PI));
             return new Vector2(axis+spread*(u-.5f),v*reach);
         }
-        var strand=Surface(parent,"Fringe lock",mat,5,16,(u,v)=>{
+        var strand=Surface(parent,"Fringe lock",mat,7,20,(u,v)=>{
             var uv=Map(u,v);
             var p=cap(uv.x,uv.y);
             float arch=Sin(PI*u);
@@ -272,6 +273,11 @@ public partial class SpeakHumans
         }
         Surface(parent,"Fringe and crown",ink,144,46,Crown,false,true);
         Hairline(parent,Crown);
+        for(int j=0;j<17;j++)
+        {
+            float drift=.036f*Cos(j*.37f);
+            Comb(parent,ink,Crown,.32f+.0225f*j,drift,.54f+.24f*Sin(j),.021f,.00235f,.008f*Sin(j*17));
+        }
         for(int s=-1;s<=1;s+=2)
         {
             float margin=s>0?0:1;
@@ -289,7 +295,7 @@ public partial class SpeakHumans
                 var q=P(.82f*p.x,p.y+.004f,.081f+(p.z-.081f)*.8f);
                 return Vector3.Lerp(q,p,u)-P(0,0,.004f*Sin(PI*u));
             },s<0);
-            for(int j=0;j<3;j++)
+            for(int j=0;j<5;j++)
             {
                 float k=j;
                 Sweep(parent,"Wisp",hair,t=>{
@@ -298,7 +304,7 @@ public partial class SpeakHumans
                     p.z-=(.007f+.001f*k)*Sin(PI*t);
                     p.y+=.009f*(k+1)*(1-t);
                     return p;
-                },t=>(.0015f-.00038f*k)*Sin(PI*t),26,6);
+                },t=>(.00147f-.00028f*k)*Sin(PI*t),26,6);
             }
         }
         for(int i=0;i<13;i++)
@@ -341,7 +347,9 @@ public partial class SpeakHumans
             return P((.085f+lift-trim)*Sin(a)*Cos(b)-.007f*Pow(Sin(b),3),
                     (.136f+lift)*Sin(b),.085f-(.109f+lift-trim)*Cos(a)*Cos(b));
         }
-        Surface(parent,"Silver side part",silver,128,48,Cap,false,true);
+        Surface(parent,"Silver side part",silver,144,58,Cap,false,true);
+        for(int j=0;j<22;j++)
+            Comb(parent,silver,Cap,.31f+.019f*j,-.051f,.71f+.12f*Sin(j),.021f,.0028f,-.027f);
         Hairline(parent,Cap);
         for(int s=-1;s<=1;s+=2)
         {

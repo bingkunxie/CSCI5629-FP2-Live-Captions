@@ -104,7 +104,7 @@ public partial class SpeakHumans : MonoBehaviour
         }
 
         float Opening(float row)=>Max(0,.0095f*(row-1.95f));
-        Surface(body,"Open blazer",suit,56,48,(u,v)=>{
+        Surface(body,"Open blazer",suit,80,58,(u,v)=>{
             float row=9.6f*v;
             var p=Cut(row);
             float edge=Asin(Min(.999f,Opening(row)/p.y));
@@ -120,7 +120,7 @@ public partial class SpeakHumans : MonoBehaviour
         }
         Surface(body,"Scoop neck blouse",linen,30,32,Blouse);
         Sweep(body,"Binding",linen,u=>Blouse(u,1),u=>.0018f,32);
-        var lapel=Dye("285E60",.24f);
+        var lapel=Dye("347271",.25f);
         var seam=Dye("123C41");
         Surface(body,"Collar stand",suit,40,12,(u,v)=>{
             // Fold the top back towards the neck, closing the rim when seen from above.
@@ -138,7 +138,8 @@ public partial class SpeakHumans : MonoBehaviour
                 float width=.006f+.055f*Sin(v*1.87f);
                 return Front(s*(Opening(row)-.004f+u*width),row,.007f+.005f*Sin(PI*u)*v);
             }
-            Surface(body,"Notched lapel",lapel,12,32,Revere,s<0);
+            Surface(body,"Notched lapel",lapel,18,38,Revere,s<0);
+            LapelEdge(body,lapel,Revere);
             Sweep(body,"Rolled edge",lapel,t=>Revere(0,t),t=>.0017f,26);
             Sweep(body,"Lapel shadow",seam,t=>Revere(1,t)+P(s*.0007f,0,.001f),t=>.0014f*Sin(PI*t),26);
             Surface(body,"Folded collar",lapel,10,18,(u,v)=>{
@@ -150,7 +151,7 @@ public partial class SpeakHumans : MonoBehaviour
                 t=>.0009f*Sin(PI*t),18);
             Sweep(body,"Chain",gold,t=>Front(s*.054f*t,5.44f+3.92f*Pow(t,1.36f),.006f),t=>.001f,26);
         }
-        Oval(body,"Pendant",gold,Front(0,5.40f,.008f),P(.0075f,.0095f,.003f));
+        Oval(body,"Pendant",gold,Front(0,5.40f,.008f),P(.0075f,.0095f,.003f),24);
         Oval(body,"Pearl",Dye("FFF1CF",.47f),Front(0,5.40f,.010f),P(.0045f,.006f,.002f));
         Surface(body,"Welt pocket",lapel,12,3,(u,v)=>Front(.078f+.066f*u,4.36f+.18f*u+.15f*v,.009f));
         Sweep(body,"Overlap",seam,t=>Front(.008f*(1-t),.1f+t*1.99f,.005f),t=>.0009f,12);

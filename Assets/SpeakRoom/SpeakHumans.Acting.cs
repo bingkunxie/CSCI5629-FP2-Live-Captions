@@ -23,7 +23,7 @@ public partial class SpeakHumans
     float reaction,energy,accentAt=-10,nextAccent,accentStrength,ackAt=-10,nextAck;
     int accentSide=-1;
     float blinkAt=2.83f,lookAt,eyeX,eyeY,saccadeX,saccadeY;
-    float smile,brow,faceTime;
+    float smile,brow,faceTime,lookAside;
     readonly float[] curl=new float[2],indexCurl=new float[2];
 
     public void React(string action)
@@ -82,18 +82,24 @@ public partial class SpeakHumans
             ackAt=now;
             nextAck=now+(Persona=="Strict"?7.4f:5.1f)+1.4f*Sin(now*2.8f);
         }
-        if(now>blinkAt+.18f) blinkAt=now+3.6f+1.35f*Sin(now*6.14f);
+        // Break eye contact briefly between thoughts. The eyes lead and the
+        // head settles after them. Use the existing cue clock, never the microphone.
+        if(now>blinkAt+.19f) blinkAt=now+3.41f+.97f*Sin(now*6.14f)+.44f*Cos(now*2.5f+Actor);
+        float shift=Pulse(Repeat(now+Actor*1.71f,9.3f),6.8f,6.94f,7.21f,7.56f);
+        float away=shift*(active?.14f:speaking?.51f:1);
+        lookAside=Lerp(lookAside,away,1-Exp(-dt*6));
         if(now>=lookAt)
         {
             lookAt=now+1.16f+.48f*Sin(now*2.16f);
-            saccadeX=.00088f*Sin(now*13.9f);
+            saccadeX=.00069f*Sin(now*13.9f)+.00019f*Cos(now*7.6f);
             saccadeY=.00047f*Sin(now*5.2f);
         }
         eyeX=Lerp(eyeX,saccadeX,1-Exp(-dt*39));
         eyeY=Lerp(eyeY,saccadeY,1-Exp(-dt*39));
         var beat=accentStrength*Pulse(now-accentAt,0,.29f,.37f,.96f);
         Animate(cue,now,now-reaction,dt,Listening,active?Nod(now-ackAt):0,
-            speaking?beat*accentSide:0,energy,eyeX,eyeY,Pulse(now-blinkAt,0,.057f,.068f,.17f),!initialized);
+            speaking?beat*accentSide:0,energy,eyeX+away*.0021f,eyeY-away*.0015f,
+            Pulse(now-blinkAt,0,.062f,.076f,.19f),!initialized);
         initialized=true;
     }
 
@@ -128,10 +134,13 @@ public partial class SpeakHumans
             _ => 0
         };
         float attention=listening?1:0;
-        float breath=Sin(1.49f*now+.18f*Sin(.83f*now));
-        float lean=(.8f+attention*3.4f+reflect*2.9f+invite*3.4f+welcome*1.9f+happy)*amplitude;
+        float rhythm=now*(1+.032f*Actor)+.91f*Actor;
+        float breath=Sin(1.49f*rhythm+.18f*Sin(.83f*rhythm));
+        float focus=attention*Pulse(Repeat(rhythm,5.8f),.1f,.84f,2.2f,4.2f);
+        float emphasis=Max(Abs(beat),Max(0,-ack));
+        float lean=(.8f+attention*2.5f+focus*1.38f+reflect*2.9f+invite*3.4f+welcome*1.9f+happy)*amplitude;
         float turn=2.2f*explain-3.2f*invite+4.7f*reflect-2.4f*beat;
-        float sway=Sin(now*.71f)*.44f+.84f*attention-.82f*explain;
+        float sway=Sin(rhythm*.71f)*.63f+.84f*attention-.82f*explain+.37f*beat;
         // Rotate around the hips. The chest and both shoulder sockets move together.
         var spine=Quaternion.Euler(-lean+breath*.26f,turn,sway);
         torso.localRotation=snap?spine:Quaternion.Slerp(torso.localRotation,spine,1-Exp(-dt*6.7f));
@@ -142,10 +151,11 @@ public partial class SpeakHumans
         var look=examiner.InverseTransformDirection(target-neck.position-Vector3.up*.086f);
         float yaw=Clamp(-Atan2(look.x,-look.z)*Rad2Deg,-27,27);
         float pitch=Clamp(Atan2(look.y,-look.z)*Rad2Deg,-18,18);
-        float tilt=(attention*3.1f+welcome*2.6f+invite*4.6f-happy*4.2f-reflect*5.1f)*amplitude;
+        float tilt=(attention*1.55f+focus*2.45f+welcome*2.6f+invite*4.6f-happy*4.2f-reflect*5.1f)*amplitude;
+        float glance=snap?0:lookAside;
         float dip=(8.1f*nod+5.6f*ack-1.7f*Abs(beat)-.75f*reflect)*amplitude;
-        var goal=examiner.rotation*Quaternion.Euler(.8f*pitch+dip+.52f*breath-.85f*mouth,
-            .77f*yaw+.87f*Sin(1.16f*now)-9.4f*reflect+turn*.43f,tilt+1.07f*Sin(.93f*now));
+        var goal=examiner.rotation*Quaternion.Euler(.8f*pitch+dip+.52f*breath-.85f*mouth-2.4f*glance,
+            .77f*yaw+.87f*Sin(1.16f*rhythm)-9.4f*reflect+turn*.43f-3.6f*glance,tilt+1.07f*Sin(.93f*rhythm));
         neck.rotation=snap?goal:Quaternion.Slerp(neck.rotation,goal,1-Exp(-dt*13.5f));
 
         // A new response can interrupt the thinking pose before its release.
@@ -168,6 +178,8 @@ public partial class SpeakHumans
         float warmth=(warm?.32f:formal?.025f:.15f)+amplitude*(.12f*attention+.73f*expression-.15f*reflect);
         float lift=(formal?-.0007f:0)+.0016f*mouth+.0021f*welcome+.0017f*invite+.0014f*happy
             +.0012f*Abs(beat)-.0011f*reflect+.00063f*attention;
+        warmth+=.105f*focus+.13f*emphasis+.035f*breath;
+        lift+=.00044f*Sin(1.87f*rhythm)+.0011f*emphasis+.00061f*focus;
         smile=Lerp(smile,Clamp01(warmth),snap?1:1-Exp(-dt*7));
         brow=Lerp(brow,Clamp(lift,-.0015f,.004f),snap?1:1-Exp(-dt*12));
         if(!snap && now<faceTime) return;
