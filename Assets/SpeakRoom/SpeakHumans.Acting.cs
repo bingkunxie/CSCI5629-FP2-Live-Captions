@@ -40,7 +40,17 @@ public partial class SpeakHumans
     static float Nod(float t) =>
         .18f*Pulse(t,0,.10f,.11f,.2f)-Pulse(t,.12f,.34f,.37f,.66f)+.1f*Pulse(t,.58f,.71f,.73f,.94f);
 
-    void LateUpdate()=>RefreshPose();
+    bool castHidden;
+    // Keep optical input active when the virtual participants are hidden.
+    public void DisplayCast(bool visible)
+    {
+        if(castHidden==!visible)return;
+        castHidden=!visible;
+        foreach(var renderer in GetComponentsInChildren<Renderer>(true))
+            renderer.forceRenderingOff=castHidden;
+    }
+
+    void LateUpdate(){if(!castHidden)RefreshPose();}
 
     internal void RefreshPose()
     {

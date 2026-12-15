@@ -1,0 +1,182 @@
+using System;
+using FP2.Captions;
+using TMPro;
+using UnityEngine;
+
+public sealed partial class SpeakApp
+{
+    bool choosingRoom, chatMandarin, listening, cameraReady, cameraFailed;
+    float cameraDeadline;
+    ConversationCaptions conversation;
+    string lastSource="",lastTranslation="";
+    TMP_Text chatStatus,chatSource,chatTranslation;
+
+    void ShowModes()
+    {
+        ++scanId;
+        StopChat();
+        lastSource=lastTranslation="";
+        SetReal(false);
+        if(humans)humans.DisplayCast(false);
+        choosingRoom=false;
+        view=View.Modes;
+        error="";
+        Draw();
+    }
+
+    void ModesPanel()
+    {
+        Header(L("Who are you talking to?","你想和谁对话？"));
+        Button(L("Talk to a person","和真人聊"),0,65,900,96,OpenChat,true,36);
+        Label(surface,L("See live translations while you talk face to face.","透视看见对方，实时查看双语字幕。"),0,-23,960,63,31,ink,false,true);
+        Button(L("Practice with AI","和 AI 练习"),0,-153,900,96,()=>{
+            if(humans)humans.DisplayCast(true);
+            choosingRoom=true;
+            view=View.Rooms;Draw();
+        },false,36);
+        Label(surface,L("Choose a virtual room or your real surroundings.","选择虚拟房间或现实房间，再开始练习。"),0,-241,960,68,31,ink,false,true);
+    }
+
+    void OpenChat()
+    {
+        view=View.Chat;
+        cameraReady=false;cameraFailed=false;
+        cameraDeadline=Now+8;
+        lastSource=lastTranslation=error="";
+#if UNITY_ANDROID && !UNITY_EDITOR
+        try
+        {
+            if(!OVRManager.IsInsightPassthroughSupported())cameraFailed=true;
+            else SetReal(true);
+        }
+        catch(Exception){cameraFailed=true;}
+#else
+        cameraReady=true;
+#endif
+        Draw();
+    }
+
+    TranslationDirection ChatDirection=>chatMandarin?TranslationDirection.MandarinToEnglish:TranslationDirection.EnglishToMandarin;
+
+    void StartChat()
+    {
+        if(!cameraReady || cameraFailed || listening)return;
+        error="";
+        try
+        {
+            if(conversation!=null && conversation.CanRetry)
+            {
+                conversation.Retry();
+            }
+            else
+            {
+                conversation?.Dispose();
+                conversation=new ConversationCaptions(SpeakInterview.CaptionGateway(ChatDirection),ChatDirection);
+            }
+            listening=true;
+        }
+        catch(Exception)
+        {
+            error=L("Check the course gateway key and try again.","请检查课程服务密钥后重试。");
+        }
+        Draw();
+    }
+
+    void StopChat()
+    {
+        listening=false;
+        if(view==View.Chat)StopMic(false);
+        conversation?.Dispose();
+        conversation=null;
+    }
+
+    void PauseChat()
+    {
+        StopChat();
+        error="";
+        Draw();
+    }
+
+    void SwapChat()
+    {
+        bool resume=listening;
+        StopChat();
+        chatMandarin=!chatMandarin;
+        lastSource=lastTranslation=error="";
+        if(resume)StartChat();else Draw();
+    }
+
+    void ChatUpdate()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if(!cameraReady && !cameraFailed)
+        {
+            if(OVRManager.IsInsightPassthroughInitialized())cameraReady=true;
+            else if(Now>cameraDeadline)cameraFailed=true;
+            if(cameraReady || cameraFailed)Draw();
+        }
+#endif
+        if(!listening || conversation==null)return;
+        if(conversation.Failed)
+        {
+            listening=false;
+            StopMic(false);
+            error=conversation.CanRetry?L("Translation failed. Retry without repeating.","翻译失败，可直接重试，无需重说。"):
+                L("No transcript. Check the connection and try again.","未获得原文，请检查网络后重试。");
+            Draw();
+            return;
+        }
+        if(recording==null && !conversation.Full)
+        {
+            StartMic();
+            if(!recording){StopChat();Draw();return;}
+        }
+        if(recording)Sample(true);
+        UpdateChatText();
+    }
+
+    void ChatPanel()
+    {
+        surface=CanvasAt("Live translation",Vector3.zero,Vector3.zero,1140,404,.00093f);
+        // Keep the other person's face clear. Only the small caption strip follows the headset.
+        surface.SetParent(head,false);
+        surface.localPosition=new Vector3(0,-.36f,1.16f);
+        surface.localRotation=Quaternion.Euler(17,0,0);
+        Block(surface,0,0,1140,404,new Color(.024f,.077f,.086f,.89f));
+        chatStatus=Label(surface,"",0,158,1080,58,28,mint,false,true);
+        chatTranslation=Label(surface,"",0,62,1070,128,45,paper,true,true);
+        chatSource=Label(surface,"",0,-45,1068,82,31,fog,false,true);
+        Button(L("Back","返回"),-422,-143,220,78,ShowModes);
+        if(cameraReady && !cameraFailed)
+        {
+            Button(chatMandarin?L("Mandarin → English","普通话 → 英语"):L("English → Mandarin","英语 → 普通话"),
+                -64,-143,454,78,SwapChat,false,28);
+            if(listening)Button(L("Pause","暂停"),337,-143,382,78,PauseChat,true);
+            else Button(conversation!=null && conversation.CanRetry?L("Retry translation","重试翻译"):L("Start captions","开始字幕"),
+                337,-143,382,78,StartChat,true);
+        }
+        UpdateChatText();
+    }
+
+    void UpdateChatText()
+    {
+        if(!chatStatus)return;
+        if(conversation!=null && conversation.Source.Length>0)
+        {
+            lastSource=conversation.Source;
+            lastTranslation=conversation.Translation;
+        }
+        chatStatus.text=cameraFailed?L("Passthrough unavailable. Return and try again.","透视不可用，请返回后重试。"):
+            !cameraReady?L("Starting passthrough…","正在开启透视…"):
+            error.Length>0?error:
+            !listening?L("Microphone off","麦克风已关闭"):
+            conversation.Full && !recording?L("Catching up. Microphone paused.","正在处理字幕，收音暂时暂停。"):
+            conversation.Busy?L("Listening and translating…","正在收音和翻译…"):
+            L("Listening • Pause briefly between phrases","正在收音，请在句间稍作停顿");
+        chatTranslation.text=lastSource.Length>0?lastTranslation:
+            cameraReady && !cameraFailed?(listening?L("Listening for speech…","正在等待说话…"):
+            L("Live translation captions","实时翻译字幕")):"";
+        chatSource.text=lastSource.Length>0?lastSource:
+            !listening && cameraReady && !cameraFailed?L("Choose the speaker’s language. Ask before sending speech for translation.","请选择说话人的语言，并在发送语音翻译前征得对方同意。"):"";
+    }
+}

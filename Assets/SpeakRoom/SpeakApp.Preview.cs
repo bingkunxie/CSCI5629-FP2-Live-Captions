@@ -29,6 +29,11 @@ public sealed partial class SpeakApp
         }
         // Prime asynchronous shader variants before recording the first slide.
         Shot("warmup",0,0,54);
+        Shot("modes",0,0,54);
+        OpenChat();Shot("captions",14,0,54);
+        ShowModes();humans.DisplayCast(true);view=View.Rooms;Draw();
+        Shot("rooms",0,0,54);
+        view=View.Setup;Draw();
         Shot("setup",0,0,54);
         var folder="Logs/FinalDemo/";
         if(File.Exists(folder+"exchange.json"))

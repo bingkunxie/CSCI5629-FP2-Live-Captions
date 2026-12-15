@@ -29,7 +29,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     string custom="", answer="", feedback="", error="";
     AudioClip prepared;
     CancellationTokenSource request;
-    enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary, Rooms, Scan, Place }
+    enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary, Rooms, Scan, Place, Modes, Chat }
     enum Turn { Thinking, Speaking, Wait, Listening, Transcribing, Failed }
     View view;
     Turn turn;
@@ -67,8 +67,8 @@ public sealed partial class SpeakApp : MonoBehaviour
         lastActor=PlayerPrefs.GetInt("SpeakRoom.LastExaminer",-1);
         ShowExaminer(actor);
         CreateUI();
-        Debug.Log("[SpeakRoom] Setup ready");
-        Draw();
+        ShowModes();
+        Debug.Log("[SpeakRoom] Conversation modes ready");
     }
 
     void Update()
@@ -78,11 +78,12 @@ public sealed partial class SpeakApp : MonoBehaviour
         {
             beam.enabled=false;cursor.gameObject.SetActive(false);
             if(moving || highlighted>=0)CancelMove();
-            if(!paused && running)Interrupted();
+            if((!paused && running) || (view==View.Chat && listening))Interrupted();
             return;
         }
 #endif
         bool hold=Controls();
+        if(view==View.Chat){ChatUpdate();return;}
         humans.HeardSpeech=turn==Turn.Listening && gate.Heard && !paused;
         if(board!=null) ScrollBoard(ScrollInput(),Time.unscaledDeltaTime);
         if(view!=View.Live || paused)
@@ -317,6 +318,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     }
     void OnApplicationPause(bool pause)
     {
+        if(pause && view==View.Chat && listening)PauseChat();
         if(pause && (moving || highlighted>=0))CancelMove();
         if(pause && running && !paused)Pause();
         if(pause && customRecording){StopMic(false);Draw();}
@@ -331,6 +333,7 @@ public sealed partial class SpeakApp : MonoBehaviour
             mobile.renderScale=previousScale;
 #endif
         ++scanId;
+        StopChat();
         if(edge)Destroy(edge.gameObject);
         if(roomLight)Destroy(roomLight.gameObject);
         if(roomKit)Destroy(roomKit.gameObject);

@@ -38,6 +38,47 @@ public class SpeakRoomFlowTests
         }
         Assert.Fail("Missing selectable control "+text);
     }
+    [Test] public void PersonBypassesRoomChoiceAndNeverListensBeforeStart()
+    {
+        Call("ShowModes");
+        Click("Talk to a person");
+        Assert.AreEqual("Chat",Get("view").ToString());
+        Assert.IsFalse((bool)Get("listening"));
+        Assert.IsNull(Get("conversation"));
+        Assert.IsNull(Get("recording"));
+        Click("English → Mandarin");
+        Assert.IsTrue((bool)Get("chatMandarin"));
+        Assert.IsFalse((bool)Get("mandarin"));
+        Click("Back");
+        Assert.AreEqual("Modes",Get("view").ToString());
+        Assert.IsNull(Get("conversation"));
+    }
+
+    [Test] public void OnlyAiShowsRoomChoiceAndCanReturnToModes()
+    {
+        Set("voice",app.gameObject.AddComponent<AudioSource>());
+        Call("ShowModes");Click("中文");Click("和 AI 练习");
+        Assert.AreEqual("Rooms",Get("view").ToString());
+        Click("返回");Click("和真人聊");
+        Assert.AreEqual("Chat",Get("view").ToString());
+        Click("返回");Click("和 AI 练习");Click("虚拟房间");
+        Assert.AreEqual("Setup",Get("view").ToString());
+        Click("切换模式");Click("和 AI 练习");Click("现实房间");
+        Assert.AreEqual("Scan",Get("view").ToString());
+        Assert.IsFalse((bool)Get("listening"));
+    }
+
+    [Test] public void LosingFocusStopsPersonCaptionsWithoutAutomaticRestart()
+    {
+        Call("ShowModes");Click("Talk to a person");
+        Set("listening",true);
+        Call("OnApplicationPause",true);
+        Assert.IsFalse((bool)Get("listening"));
+        Call("OnApplicationPause",false);
+        Assert.IsFalse((bool)Get("listening"));
+        Assert.IsNull(Get("conversation"));
+    }
+
     [Test] public void RoomSetupIsOptionalAndKeepsPracticeChoices()
     {
         Set("voice",app.gameObject.AddComponent<AudioSource>());

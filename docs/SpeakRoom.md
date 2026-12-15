@@ -2,9 +2,18 @@
 
 Open Assets/Scenes/SpeakRoom.unity in Unity 6000.6.0f1. The scene builds the studio and avatars at runtime. Put on the Quest while seated and facing forward. To realign, hold the Meta button on the right controller.
 
-## Room choice on Quest 3
+## Choose who to talk to
 
-The setup screen starts in **Virtual room**. The interview studio requires no scan. To place an examiner in your surroundings, select the room field and choose **Real room**.
+**Talk to a person** opens Quest passthrough with a small caption panel below the other person's face. No room scan or AI examiner is involved. Tap the language direction to select what the other person speaks, English or Mandarin. Tell them that the headset sends speech to the course transcription and translation services and get their agreement. Choose **Start captions**, grant microphone permission if asked, then press Start again if necessary. The translation appears above the original words.
+
+- Captions update by phrase after about 0.64 seconds of quiet or up to nine seconds of speech, plus network time. The microphone can collect the next phrase while previous phrases translate. If three phrases are waiting, capture pauses until the service catches up. If translation fails after transcription, **Retry translation** uses the retained words.
+- Choose **Pause** to stop the microphone or **Back** to leave. Removing the headset pauses capture. Changing direction cancels pending phrases, clears the old caption and restarts only if you were listening. The app does not save this mode as a meeting recording. It uses one microphone and a manually selected source language, so take turns and avoid overlapping speech.
+
+**Practice with AI** opens the room choice first. After choosing the environment, select the language and practice options. Use **Modes** on that screen to change who you talk to.
+
+## AI room choice on Quest 3
+
+**Virtual room** opens the interview studio without a scan. To place an examiner in your surroundings, choose **Real room**.
 
 1. Choose **Scan room** and grant spatial data access when Quest asks. Follow Space Setup around the room and include the floor and furniture. If you already mapped this room, **Use saved scan** loads that map. Scan again after moving furniture.
 2. Aim the right controller at clear floor at least 75 cm away. Hold the trigger and drag to move the standing examiner. Release at a valid spot to keep that position. You can drag again before selecting **Done**.

@@ -43,7 +43,7 @@ public sealed partial class SpeakApp
             else{view=View.Scan;scanStep=ScanStep.Intro;Draw();}
         },realRoom);
         if(realRoom)Button(L("Scan again","重新扫描"),0,-74,450,76,()=>Scan(true));
-        Button(L("Back","返回"),0,-285,360,76,Home);
+        Button(L("Back","返回"),0,-285,360,76,()=>{if(choosingRoom)ShowModes();else Home();});
     }
 
     void ScanPanel()

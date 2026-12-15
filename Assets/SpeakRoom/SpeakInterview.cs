@@ -49,9 +49,8 @@ public sealed class SpeakInterview
         return text.Substring(0, char.IsHighSurrogate(text[limit - 1]) ? limit - 1 : limit);
     }
 
-    MandarinCaptionGateway Gateway()
+    static void ReadConnection(out string endpoint, out string key)
     {
-        if (audio != null) return audio;
         try
         {
             string path = QuestLiveCaptions.KeyPath;
@@ -75,6 +74,18 @@ public sealed class SpeakInterview
             throw new CaptionServiceException(CaptionFailure.Access);
         }
 
+    }
+
+    public static MandarinCaptionGateway CaptionGateway(TranslationDirection direction)
+    {
+        ReadConnection(out string route, out string credential);
+        return new MandarinCaptionGateway(route, credential, direction);
+    }
+
+    MandarinCaptionGateway Gateway()
+    {
+        if (audio != null) return audio;
+        ReadConnection(out endpoint, out key);
         var direction = mandarin ? TranslationDirection.MandarinToEnglish : TranslationDirection.EnglishToMandarin;
         audio = new MandarinCaptionGateway(endpoint, key, direction);
         audio.VoiceOverride = VoiceId;

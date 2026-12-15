@@ -30,6 +30,7 @@ public sealed partial class SpeakApp
             customRecording=topic;
             checkedAt=firstVoice=0;opened=Now;gate.Reset();peak=0;
             chunk=new float[recording.channels*Math.Max(1,recording.frequency/25)];
+            if(view==View.Chat)return;
             if(!topic){turn=Turn.Listening;humans.Listening=true;}
             Draw();
         }
@@ -38,6 +39,7 @@ public sealed partial class SpeakApp
     void MicError()
     {
         StopMic(false);
+        if(view==View.Chat)StopChat();
         error=L("Microphone unavailable. Check access and retry.","麦克风不可用，请检查权限并重试。");
         turn=Turn.Failed; Draw();
     }
@@ -54,9 +56,15 @@ public sealed partial class SpeakApp
             float energy=0;
             foreach(var s in chunk)energy+=s*s;
             peak=Mathf.Sqrt(energy/chunk.Length);
-            bool ended=gate.Observe(peak,step/(float)recording.frequency);
+            bool ended=gate.Observe(peak,step/(float)recording.frequency,view==View.Chat?.64f:1.55f);
             if(gate.Heard && firstVoice==0)firstVoice=checkedAt;
             if(ended&&automatic){StopMic(true);return;}
+        }
+        if(view==View.Chat)
+        {
+            // Split continuous speech into short phrases. Restart silent buffers without sending them.
+            if((gate.Heard && checkedAt-firstVoice>=recording.frequency*9) || Now-opened>55)StopMic(gate.Heard);
+            return;
         }
         if(Now-opened>(customRecording?18:60))
         {
@@ -85,12 +93,15 @@ public sealed partial class SpeakApp
             try
             {
                 mono.SetData(clean.Samples,0);
-                Process(WavUtility.FromAudioClip(mono,clean.Samples.Length),topic);
+                var wav=WavUtility.FromAudioClip(mono,clean.Samples.Length);
+                if(view==View.Chat)conversation.Enqueue(wav);
+                else Process(wav,topic);
             }
             finally{Destroy(mono);}
         }
         catch(Exception)
         {
+            if(view==View.Chat)return;
             error=L("I couldn't hear that. Please try again.","没有听清，请再试一次。");
             if(!topic){turn=Turn.Wait;listenAt=Now+1.7f;}
             Draw();

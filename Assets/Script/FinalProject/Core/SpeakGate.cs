@@ -8,7 +8,7 @@ namespace FP2.Captions
         public bool Heard { get; private set; }
         public void Reset() { voiced = quiet = floor = elapsed = 0; Heard = false; }
 
-        public bool Observe(float rms, float dt)
+        public bool Observe(float rms, float dt, float silence = 1.55f)
         {
             // Only seed from modest levels so immediate clear speech remains detectable.
             if (elapsed < .24f && !Heard && rms < .012f)
@@ -27,7 +27,7 @@ namespace FP2.Captions
                 voiced = Math.Max(0, voiced - dt * .6f);
                 quiet += dt;
             }
-            return Heard && quiet >= 1.55f;
+            return Heard && quiet >= silence;
         }
     }
 }
