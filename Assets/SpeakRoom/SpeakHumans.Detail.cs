@@ -41,11 +41,11 @@ public partial class SpeakHumans
             var n=(center-P(0,0,.081f)).normalized;
             var x=Vector3.Cross(n,Vector3.up).normalized;
             var y=Vector3.Cross(n,x);
-            float size=.0048f+.0021f*Sin(i*24.4f);
+            float size=.0042f+.00157f*Sin(i*24.4f);
             Sweep(t,"Coil",cap,f=>{
                 float a=PI*(f*1.65f+.41f*i);
-                return center+size*(x*Cos(a)+y*Sin(a)+n*(1.16f*Sin(f*PI)-.81f));
-            },f=>.0032f*Sin(PI*f),9,5);
+                return center+size*(x*Cos(a)+y*Sin(a)+n*(1.14f*Sin(f*PI)-.96f));
+            },f=>.00225f*Sin(PI*f),11,5);
         }
     }
 

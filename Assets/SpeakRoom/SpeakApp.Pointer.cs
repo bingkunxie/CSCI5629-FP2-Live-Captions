@@ -28,7 +28,7 @@ public sealed partial class SpeakApp
         if(handsOnly==optical)return;
         handsOnly=optical;
         if(handsOnly)manual=false;
-        if(view==View.Live || view==View.Ready || view==View.Setup)Draw();
+        if(view==View.Live || view==View.Ready || view==View.Modes)Draw();
     }
     readonly RectTransform[] panels=new RectTransform[2];
     readonly Color hoverColor=Hex("FFCC84");

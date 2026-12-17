@@ -68,7 +68,10 @@ public partial class SpeakHumans
         float direction=Sign(u-.5f);
         float comb=u+direction*(.035f*Sin(y*47)+x*y*5+.003f*(n-.5f));
         comb+=direction*.30f*(y+.054f)*moustache;
-        float fiber=.64f*PerlinNoise(comb*154,v*19)+.091f*Sin(1123*comb+4*n)+.27f*n;
+        // Curl the growth towards the jaw and break up the long, straight streaks.
+        comb+=.0032f*Sin(32*v+6*u)+.00091f*Sin(79*v+31*u);
+        float fiber=.56f*PerlinNoise(comb*154,v*19)+.082f*Sin(1123*comb+4*n)+.25f*n
+            +.125f*PerlinNoise(comb*103+4,v*59);
         Color salt=Color.Lerp(Paint("403C3B"),Paint("D2C7B7"),fiber+.10f*G(x,y+.09f,.027f,.023f));
         return Color.Lerp(c,salt,.94f*beard);
     }
@@ -117,6 +120,8 @@ public partial class SpeakHumans
             var socket=Vector3.Lerp(corner,hinge,.21f);
             Oval(parent,"Endpiece",rim,socket,P(.0041f,.0024f,.00178f),12);
             Oval(parent,"Rivet",metal,socket+P(0,0,-.00163f),P(.00137f,.00071f,.00058f),10);
+            var lug=socket+P(s*.00095f,-.00131f,-.00135f);
+            Line(parent,"Hinge pin",metal,.00049f,lug,lug+P(s*.00202f,.00129f,.00019f));
             // Two hinge barrels and a recessed screw on the outside of the frame.
             foreach(int end in new[]{-1,1})
                 Oval(parent,"Barrel",metal,hinge+P(s*.00065f,end*.00118f,0),P(.00154f,.00105f,.00151f),10);
@@ -169,6 +174,7 @@ public partial class SpeakHumans
             float taper=SmoothStep(0,1,v*3.8f);
             float grain=PerlinNoise(36*Sin(a)*Cos(b)+21*Sin(b)+60,35*Cos(a)*Cos(b)+39*Sin(b)+70);
             float lift=.00088f*taper*Sin(87*a*Cos(b)+4*grain)*Cos(61*b+4*curls)*Cos(b)+(.0045f+.0107f*taper)*curls+.0071f*taper+.0029f*(grain-.5f);
+            lift+=taper*Cos(b)*(.00079f*Sin(143*a+6*grain)*Sin(88*b-7*grain)+.00036f*Cos(191*a-103*b));
             return P((.081f+lift+.008f*Sin(b))*Sin(a)*Cos(b),(.125f+lift)*Sin(b),
                      .084f-(.106f+lift)*Cos(a)*Cos(b));
         }
@@ -183,7 +189,7 @@ public partial class SpeakHumans
             return Color.Lerp(c,Paint("774A39"),fade*G(v,0,.058f,1));
         });
         crop.SetFloat("_Smoothness",.19f);
-        Surface(parent,"Tapered curls",crop,156,78,Cap,false,true);
+        Scalable(parent,"Tapered curls",crop,156,78,Cap,640,296,true);
         Hairline(parent,Cap);
         CurlCrown(parent,crop,Cap);
         for(int s=-1;s<=1;s+=2)
@@ -200,6 +206,7 @@ public partial class SpeakHumans
         {
             float axis=start+drift*(Sin(v*1.84f)-.10f*Sin(v*PI*2));
             float spread=width*(.68f+.32f*Sin(v*PI));
+            if(Actor==2)spread*=.70f+.30f*SmoothStep(0,1,v*6);
             return new Vector2(axis+spread*(u-.5f),v*reach);
         }
         var strand=Surface(parent,"Fringe lock",mat,7,20,(u,v)=>{
@@ -207,7 +214,8 @@ public partial class SpeakHumans
             var p=cap(uv.x,uv.y);
             float arch=Sin(PI*u);
             p.z-=.00035f*arch*Cos(14*u+v*3)*Sin(PI*v);
-            p.y-=fall*(.32f+.68f*arch)*(1-v)*(1-v);
+            float tip=Actor==2?.048f*Sin(8*u+184*start)+.21f*(u-.5f):0;
+            p.y-=fall*(.32f+.68f*arch+tip)*(1-v)*(1-v);
             p.z+=.00054f-.00087f*arch-.00118f*Sin(PI*v)*arch+.00177f*v*v;
             return p;
         });
@@ -272,11 +280,13 @@ public partial class SpeakHumans
             float y0=Lerp(hem,.043f,side);
             float b=Lerp(Asin(y0/.143f),.5f*PI,v);
             float ripple=(.0015f*Sin(32*a+5*v)+.0012f*Sin(17*a-2*v))*Cos(b);
-            float lift=.002f*Sin(PI*v)+ripple;
+            float sweep=a+.092f*Sin(3*v+2*a)+.037f*v;
+            float strand=.00046f*Sin(61*sweep+2*v)+.00014f*Cos(182*sweep);
+            float lift=.002f*Sin(PI*v)+ripple+strand*Cos(b);
             return P((.094f+lift)*Sin(a)*Cos(b)-.008f*Pow(Sin(b),3),(.143f+lift)*Sin(b),
                 .081f-(.121f+lift)*Cos(a)*Cos(b)+.008f*(1-side)*(1-v));
         }
-        Surface(parent,"Fringe and crown",ink,144,46,Crown,false,true);
+        Scalable(parent,"Fringe and crown",ink,144,46,Crown,640,296,true);
         Hairline(parent,Crown);
         for(int j=0;j<17;j++)
         {
@@ -316,7 +326,9 @@ public partial class SpeakHumans
         {
             float u=.385f+.019f*i;
             FringeLock(parent,ink,Crown,u,.012f*Cos(17*u)-.008f,
-                .026f+.005f*Sin(i*7),.00245f+.00161f*Sin(i*3.7f),.43f);
+                .026f+.005f*Sin(i*7),.00304f+.00163f*Sin(i*3.7f),.43f);
+            FringeLock(parent,ink,Crown,u+.0059f,-.013f+.005f*Sin(i*2.37f),
+                .0064f,.0039f+.00155f*Cos(i*9.7f),.23f);
         }
     }
 
@@ -348,16 +360,33 @@ public partial class SpeakHumans
             float sweep=.009f*G(a+.35f,v-.36f,.91f,.46f);
             float lift=(sweep+.00105f*Sin(163*f+.42f*Cos(19*f))
                         -.0047f*G(f-.613f,v-.15f,.009f,.41f))*Cos(b);
+            lift+=Cos(b)*(.00027f*Sin(641*f+4*v)+.00016f*Cos(1024*f+7*v));
             float trim=.0039f*G(Abs(a)-1.03f,v,.37f,.14f);
+            lift*=.16f+.84f*SmoothStep(0,1,v*18);
             return P((.085f+lift-trim)*Sin(a)*Cos(b)-.007f*Pow(Sin(b),3),
                     (.136f+lift)*Sin(b),.085f-(.109f+lift-trim)*Cos(a)*Cos(b));
         }
-        Surface(parent,"Silver side part",silver,144,58,Cap,false,true);
+        Scalable(parent,"Silver side part",silver,144,58,Cap,640,296,true);
         for(int j=0;j<22;j++)
             Comb(parent,silver,Cap,.31f+.019f*j,-.051f,.71f+.12f*Sin(j),.021f,.0028f,-.027f);
         Hairline(parent,Cap);
         for(int s=-1;s<=1;s+=2)
         {
+            // Break up the hairline above the temples with tapered, rooted wisps.
+            for(int j=0;j<8;j++)
+            {
+                float strand=j;
+                float start=.50f+s*(.103f+.0085f*strand+.0022f*Sin(21*strand));
+                Sweep(parent,"Temple taper",silver,t=>{
+                    float bow=Sin(PI*t);
+                    float sweep=t*(.016f+.004f*Cos(21*strand));
+                    var p=Cap(start+s*sweep,.142f*(1-t));
+                    p.z+=.00092f-.00171f*bow;
+                    p.y-=(.0038f+.0016f*Cos(strand*4))*t*t;
+                    p.x+=s*.00042f*bow;
+                    return p;
+                },t=>(.00084f+.00028f*Cos(3*strand))*Sin(PI*t),13,4);
+            }
             Sweep(parent,"Grey temple",silver,t=>P(s*(.063f+.0132f*Sin(2.13f*t)),.051f-.075f*t,.036f+.019f*t),
                 t=>.0069f*Sin(PI*Pow(t,.86f)),18);
             for(int i=0;i<7;i++)

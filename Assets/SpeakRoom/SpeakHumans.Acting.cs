@@ -57,11 +57,17 @@ public partial class SpeakHumans
     {
         if(castHidden==!visible)return;
         castHidden=!visible;
+        if(castHidden)ReleaseDetail();
         foreach(var renderer in GetComponentsInChildren<Renderer>(true))
             renderer.forceRenderingOff=castHidden;
     }
 
-    void LateUpdate(){if(!castHidden)RefreshPose();}
+    void LateUpdate()
+    {
+        if(castHidden)return;
+        RefreshPose();
+        UpdateDetail();
+    }
 
     internal void RefreshPose()
     {

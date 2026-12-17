@@ -17,7 +17,7 @@ public sealed partial class SpeakApp
         if(!File.Exists(path))return;
         var mode=File.ReadAllText(path).Trim();
         File.Delete(path);
-        if(mode!="replay" && mode!="online")return;
+        if(mode!="replay" && mode!="online" && mode!="close")return;
         var file=Path.Combine(QuestLiveCaptions.ConfigurationDirectory,"frame-voice.wav");
         if(!File.Exists(file) || new FileInfo(file).Length>2000000)return;
         var speech=File.ReadAllBytes(file);
@@ -42,7 +42,7 @@ public sealed partial class SpeakApp
             if(!OVRManager.hasInputFocus){TraceFrame("no focus");yield break;}
             // Establish the same seated framing on the test stand. No per-frame camera offsets.
             tracking.rotation=Quaternion.Euler(5,0,0)*Quaternion.Inverse(head.rotation)*tracking.rotation;
-            tracking.position+=new Vector3(0,1.22f,0)-head.position;
+            tracking.position+=new Vector3(0,1.22f,mode=="close"?.80f:0)-head.position;
             humans.DisplayCast(true);
             VirtualRoom();
             voice.volume=.22f;
@@ -60,6 +60,13 @@ public sealed partial class SpeakApp
                 AddLine(false,reply.speech,reply.translation);
                 turn=Turn.Wait;
                 Draw();
+                float readyAt=Now;
+                if(mode=="close")
+                {
+                    while(!humans.CloseView && Now-readyAt<12)yield return null;
+                    if(!humans.CloseView){TraceFrame("close failed");yield break;}
+                    TraceFrame($"near {i} ms={(Now-readyAt)*1000:F1}");
+                }
                 yield return new WaitForSecondsRealtime(3);
                 if(paused||!OVRManager.hasInputFocus){TraceFrame("lost focus");yield break;}
                 TraceFrame($"begin {i} setup={setup:F1} yaw={head.eulerAngles.y:F1} pitch={head.eulerAngles.x:F1}");
@@ -130,7 +137,8 @@ public sealed partial class SpeakApp
                         if(phase==3 && t>=14){humans.React("encourage");phase++;}
                     }
                 }
-                TraceFrame($"end {i} active={active} gc={GC.CollectionCount(0)-gc}");
+                if(humans.CloseView!=(mode=="close")){TraceFrame("distance failed");yield break;}
+                TraceFrame($"end {i} active={active} gc={GC.CollectionCount(0)-gc} trim={humans.DetailReduction}");
                 if(count>0)
                 {
                     // Report events after the timing window so logging cannot affect it.

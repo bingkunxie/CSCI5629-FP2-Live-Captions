@@ -90,7 +90,7 @@ public sealed partial class SpeakApp
         try { saved.RemoveAt(lineIndex); }
         catch (Exception)
         {
-            error = L("Could not remove this line. Try again.","移除失败，请重试。");
+            Issue("Could not remove this line. Try again.","移除失败，请重试。");
             Draw();
             return;
         }

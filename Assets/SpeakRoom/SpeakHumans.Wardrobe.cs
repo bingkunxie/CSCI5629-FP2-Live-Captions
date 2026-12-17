@@ -4,6 +4,22 @@ using static UnityEngine.Mathf;
 
 public partial class SpeakHumans
 {
+    // A line of tension runs from the fastening toward each sleeve. The
+    // bias weave catches grazing light near the shoulder and tapers at seams.
+    static Vector3 JacketFold(float a,float u,float v,Vector4 p)
+    {
+        float x=Min(u,1-u);
+        float crease=v-.29f-x*.87f+.018f*Sin(38*x);
+        float drape=G(x-.124f,crease,.078f,.026f)-.82f*G(x-.139f,crease-.034f,.082f,.019f);
+        float seam=x-.183f+.031f*v+.009f*Sin(6*v);
+        float dart=G(seam,0,.0028f,1)-.42f*G(seam-.004f,0,.0048f,1);
+        float weave=Sin(2*PI*(97*u+34*v))*Cos(2*PI*(62*v-26*u));
+        float tuck=.00096f*G(x-.17f,v-.69f,.046f,.13f)*Cos(82*v+17*a);
+        float radius=.004f+SmoothStep(0,1,x*30)*Sin(PI*v)*
+            (.0029f*drape-.00098f*dart+tuck+.000051f*weave);
+        return P(Sin(a)*(p.y+radius),p.x,p.w-Cos(a)*(p.z+radius));
+    }
+
     Material CoatFabric()
     {
         if(Actor!=3)
@@ -16,7 +32,8 @@ public partial class SpeakHumans
                 float chalk=Actor==1?.093f*Pow(Abs(Cos(PI*u*38)),22):0;
                 float form=SmoothStep(0,1,Abs(2*u-1));
                 float fold=Sin(v*23+5*Cos(18*u))*Sin(u*21)*Sin(PI*v);
-                return shade*(.98f+.059f*fiber+.138f*dye+.136f*weave+chalk+.035f*fold+.065f*form);
+                float soft=.93f+.075f*Cos(4*PI*u)+.055f*Sin(PI*v);
+                return shade*(soft+.059f*fiber+.138f*dye+.136f*weave+chalk+.035f*fold+.065f*form);
             });
             cloth.SetFloat("_Smoothness",Actor==2?.27f:.14f);
             return cloth;
@@ -74,13 +91,13 @@ public partial class SpeakHumans
             _=>Min(.074f,.023f+.0081f*r)
         };
 
-        Surface(body,"Tailored jacket",suit,80,58,(u,v)=>{
+        Scalable(body,"Tailored jacket",suit,80,58,(u,v)=>{
             float r=9.65f*v;
             var p=cut(r);
             float a=Asin(Min(.997f,Opening(r)/(p.y+.004f)));
             a=Lerp(a,2*PI-a,u);
-            return P(Sin(a)*(p.y+.004f),p.x,p.w-Cos(a)*(p.z+.004f));
-        });
+            return JacketFold(a,u,v,p);
+        },448,224);
 
         // Cover the opening all the way to the facing, so the layers remain
         // joined when the wearer leans toward the viewer.

@@ -61,11 +61,12 @@ public sealed class SpeakRoomArtTests
         var face=portrait.Find("Eye line/Face").GetComponent<MeshFilter>().sharedMesh;
         // The baseline includes seated legs, both sleeves and the two baked
         // OpenXR hands. Never count the learner or inactive cast members.
-        long baseline=new long[]{109180,116344,126036,117308}[actor];
-        long headBaseline=new long[]{67824,71204,83984,69992}[actor];
+        long baseline=new long[]{240124,257248,279400,259792}[actor];
+        long headBaseline=new long[]{149756,158384,187484,156032}[actor];
         var arms=cast.transform.Find("Examiner arms");
-        Assert.That(Count(examiner)+Count(arms),Is.InRange(2*baseline,300000L));
-        Assert.That(Count(portrait),Is.InRange(2*headBaseline,200000L));
+        long desk=Count(examiner)+Count(arms);
+        Assert.That(desk,Is.InRange(baseline*3/4,baseline*9/10));
+        Assert.That(Count(portrait),Is.InRange(headBaseline*4/5,headBaseline));
         Assert.That(face.vertexCount,Is.InRange(32000,40000));
         var fixedMeshes=portrait.GetComponentsInChildren<MeshFilter>().Select(f=>f.sharedMesh).ToArray();
         Assert.LessOrEqual(fixedMeshes.Length,18);
@@ -78,6 +79,27 @@ public sealed class SpeakRoomArtTests
         var speaking=face.vertices;
         Assert.IsTrue(speaking.All(p=>float.IsFinite(p.sqrMagnitude)));
         Assert.IsTrue(speaking.Zip(neutral,(a,b)=>a.y-b.y).Min()<-.003f);
+        var detail=type.GetMethod("PreviewDetail");
+        void Zoom(bool value)=>detail.Invoke(cast,new object[]{value});
+        Zoom(true);
+        Assert.That(Count(examiner)+Count(arms),Is.InRange(3*baseline,950000L));
+        Assert.That(Count(portrait),Is.InRange(3*headBaseline,670000L));
+        Assert.AreEqual(fixedMeshes.Length,portrait.GetComponentsInChildren<MeshFilter>().Length);
+        var closeFace=portrait.Find("Eye line/Face").GetComponent<MeshFilter>().sharedMesh;
+        Assert.That(closeFace.vertexCount,Is.GreaterThan(95000));
+        Assert.IsTrue(closeFace.vertices.All(p=>float.IsFinite(p.sqrMagnitude)));
+        var speakingClose=closeFace.vertices;
+        Sample("listen",1.5f,0);
+        Assert.That(closeFace.vertices.Zip(speakingClose,(a,b)=>a.y-b.y).Max(),Is.GreaterThan(.003f));
+        Zoom(false);
+        Assert.AreEqual(desk,Count(examiner)+Count(arms));
+        Assert.AreSame(face,portrait.Find("Eye line/Face").GetComponent<MeshFilter>().sharedMesh);
+        Zoom(true);
+        Assert.AreSame(closeFace,portrait.Find("Eye line/Face").GetComponent<MeshFilter>().sharedMesh);
+        type.GetMethod("DisplayCast").Invoke(cast,new object[]{false});
+        Assert.IsTrue(!closeFace);
+        Assert.AreEqual(false,type.GetProperty("CloseView").GetValue(cast));
+        type.GetMethod("DisplayCast").Invoke(cast,new object[]{true});
         Sample("welcome",.8f,.15f);
         Sample("think",1.25f,0);
         AssertChinClear(arms,portrait.Find("Eye line"));
@@ -135,6 +157,62 @@ public sealed class SpeakRoomArtTests
             if(Mathf.Abs(p.x)<.014f && p.y>=-.105f && p.y<=-.084f)
                 Assert.Less(p.z,.001f,"Fingertip inside chin");
         }
+    }
+
+    [UnityEngine.TestTools.UnityTest]
+    public System.Collections.IEnumerator DistanceStreamingSurvivesCancellationAndPreservesTheFaceUnderLoad()
+    {
+        var type=Type.GetType("SpeakHumans, Assembly-CSharp",true);
+        var cast=new GameObject("Streaming test").AddComponent(type);
+        type.GetProperty("LeftHandModel").SetValue(cast,Field("leftHandModel"));
+        type.GetProperty("RightHandModel").SetValue(cast,Field("rightHandModel"));
+        var viewer=(Transform)Field("head");
+        type.GetMethod("Build").Invoke(cast,new object[]{viewer,null,null,null});
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var tick=type.GetMethod("UpdateDetail",flags);
+        var observe=type.GetMethod("ObserveDetailFrame",flags);
+        var display=type.GetMethod("DisplayCast");
+        var face=cast.transform.Find("Examiner/Upper body/Head pivot/Eye line/Face").GetComponent<MeshFilter>();
+        var deskFace=face.sharedMesh;
+        void Move(float distance)
+        {
+            viewer.position=face.transform.parent.position-Vector3.forward*distance;
+            tick.Invoke(cast,null);
+        }
+        void Frames(int n,float dt)
+        {
+            for(int i=0;i<n;i++)observe.Invoke(cast,new object[]{dt});
+        }
+        Move(1.60f);
+        Assert.AreSame(deskFace,face.sharedMesh);
+        display.Invoke(cast,new object[]{false});
+        display.Invoke(cast,new object[]{true});
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        do
+        {
+            yield return null;
+            Move(1.26f);
+        }while(face.sharedMesh==deskFace && watch.Elapsed.TotalSeconds<12);
+        var fullFace=face.sharedMesh;
+        Assert.AreNotSame(deskFace,fullFace);
+        long full=Count(cast.transform);
+        Move(1.45f);
+        Frames(1,.4f);Frames(1,.035f);Frames(72,1f/72);
+        Assert.AreEqual(full,Count(cast.transform));
+        Frames(19,1f/36);
+        long coat=Count(cast.transform);
+        Assert.Less(coat,full);
+        Assert.AreEqual(fullFace,face.sharedMesh);
+        Frames(19,1f/36);
+        Assert.Less(Count(cast.transform),coat);
+        Assert.AreEqual(fullFace,face.sharedMesh);
+        Move(1.61f);
+        Assert.AreSame(deskFace,face.sharedMesh);
+        Move(1.22f);
+        Assert.AreEqual(full,Count(cast.transform));
+        Assert.AreSame(fullFace,face.sharedMesh);
+        display.Invoke(cast,new object[]{false});
+        Assert.IsTrue(!fullFace);
     }
 
     [Test] public void SwitchingUsesThePreparedCastAndOnlyOneExaminerIsActive()

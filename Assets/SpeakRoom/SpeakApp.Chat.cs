@@ -19,6 +19,7 @@ public sealed partial class SpeakApp
         SetReal(false);
         if(humans)humans.DisplayCast(false);
         choosingRoom=false;
+        optionsOpen=false;
         view=View.Modes;
         error="";
         Draw();
@@ -27,17 +28,19 @@ public sealed partial class SpeakApp
     void ModesPanel()
     {
         Header(L("Who are you talking to?","你想和谁对话？"));
-        Button(L("Talk to a person","和真人聊"),0,65,900,96,OpenChat,true,36);
-        Label(surface,L("See live translations while you talk face to face.","透视看见对方，实时查看双语字幕。"),0,-23,960,63,31,ink,false,true);
-        Button(L("Practice with AI","和 AI 练习"),0,-153,900,96,()=>{
+        Button(L("Talk to a person","和真人聊"),0,74,900,88,OpenChat,true,36);
+        Label(surface,L("See live captions as the other person speaks.","看着对方交谈，实时阅读双语字幕。"),0,-12,970,62,30,ink,false,true);
+        Button(L("Practice with AI","和 AI 练习"),0,-126,900,88,()=>{
             if(humans)humans.DisplayCast(true);
             choosingRoom=true;
             view=View.Rooms;Draw();
         },false,36);
         string hint=saved!=null && saved.Count>0?
-            L("Choose a room, then open Saved lines to practice.","选好房间，可打开“收藏句子”练习。"):
-            L("Choose a virtual room or your real surroundings.","选择虚拟房间或现实房间，再开始练习。");
-        Label(surface,hint,0,-241,960,68,31,ink,false,true);
+            L("Practice a topic or a line you saved.","用话题或收藏的句子练习口语。"):
+            L("Answer questions and get feedback on your speaking.","和 AI 练习口语，结束后查看反馈。");
+        Label(surface,hint,0,-211,970,62,30,ink,false,true);
+        Label(surface,handsOnly?L("Point and pinch to choose.","指向按钮，捏合手指选择。"):
+            L("Point and squeeze the right trigger to choose.","指向按钮，按右扳机选择。"),0,-316,976,56,28,accent,true,true);
     }
 
     void OpenChat()
@@ -158,7 +161,7 @@ public sealed partial class SpeakApp
             Button(chatMandarin?L("Mandarin → English","普通话 → 英语"):L("English → Mandarin","英语 → 普通话"),
                 -84,-143,416,78,SwapChat,false,28);
             if(listening)Button(L("Pause","暂停"),337,-143,382,78,PauseChat,true);
-            else Button(conversation!=null && conversation.CanRetry?L("Retry translation","重试翻译"):L("Start captions","开始字幕"),
+            else Button(conversation!=null && conversation.CanRetry?L("Retry translation","重试翻译"):lastSource.Length>0?L("Resume","继续"):L("Start captions","开始字幕"),
                 337,-143,382,78,StartChat,true);
         }
         RefreshSaveAction();
@@ -186,8 +189,8 @@ public sealed partial class SpeakApp
             L("Listening • Pause briefly between phrases","正在收音，请在句间稍作停顿");
         chatTranslation.text=lastSource.Length>0?lastTranslation:
             cameraReady && !cameraFailed?(listening?L("Listening for speech…","正在等待说话…"):
-            L("Live translation captions","实时翻译字幕")):"";
+            (chatMandarin?L("The speaker uses Mandarin","对方说普通话"):L("The speaker uses English","对方说英语"))):"";
         chatSource.text=lastSource.Length>0?lastSource:
-            !listening && cameraReady && !cameraFailed?L("Choose the speaker’s language. Ask before sending speech for translation.","请选择说话人的语言，并在发送语音翻译前征得对方同意。"):"";
+            !listening && cameraReady && !cameraFailed?L("Select the language to switch. Ask before sending speech for translation.","点击下方切换语言。发送语音翻译前，请先征得对方同意。"):"";
     }
 }

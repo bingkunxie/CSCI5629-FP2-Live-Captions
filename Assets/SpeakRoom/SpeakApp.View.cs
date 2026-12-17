@@ -4,7 +4,12 @@ using TMPro;
 
 public sealed partial class SpeakApp
 {
-    int pick;
+    int pick,alternateCaptions=2;
+    string topicBeforeEdit;
+    bool optionsOpen;
+    TMP_Text topicField,topicHint;
+    static readonly int[] basicFields={0,1,4,5};
+    static readonly int[] extraFields={2,3,6};
     int shownSeconds=-1;
     string[] Choices(int field)
     {
@@ -32,10 +37,19 @@ public sealed partial class SpeakApp
         switch(pick)
         {
             case 0:if(mandarin!=(i==1)){mandarin=i==1;exam=0;custom="";}break;
-            case 1:exam=i;if(i==Exams.Length-1)view=View.Custom;break;
+            case 1:
+                if(i==Exams.Length-1){topicBeforeEdit=custom;view=View.Custom;}
+                else exam=i;
+                break;
             case 2:level=i;break;
             case 3:persona=i;break;
-            case 4:mock=i==1;captions=mock?2:0;break;
+            case 4:
+                if(mock!=(i==1))
+                {
+                    mock=i==1;
+                    (captions,alternateCaptions)=(alternateCaptions,captions);
+                }
+                break;
             case 5:duration=i;break;
             case 6:captions=i;break;
         }
@@ -74,23 +88,7 @@ public sealed partial class SpeakApp
         if(view==View.Rooms){RoomOptions();return;}
         if(view==View.Scan){ScanPanel();return;}
         if(view==View.Saved){SavedPanel();return;}
-        if(view==View.Setup)
-        {
-            Button(L("Modes","切换模式"),159,321,222,66,ShowModes);
-            for(int i=0;i<7;i++)
-            {
-                int f=i;
-                float x=i%2==0?-252:252,y=198-114*(i/2);
-                Label(surface,Title(f),x,y+32,476,44,26,accent,true);
-                Button(Value(f),x,y-23,476,68,()=>{pick=f;view=View.Pick;Draw();});
-            }
-            Label(surface,L("Room","房间"),252,-112,476,44,26,accent,true);
-            Button(realRoom?L("Real room","现实房间"):L("Virtual room","虚拟房间"),252,-167,476,68,()=>{choosingRoom=false;view=View.Rooms;Draw();});
-            bool hasLines=saved!=null && saved.Count>0;
-            if(hasLines)Button(L("Saved lines","收藏句子")+" ("+saved.Count+")",-252,-263,476,76,()=>BrowseLine(0),false,31);
-            Button(L("Prepare interview","准备面试"),hasLines?252:0,-263,hasLines?476:982,76,Prepare,true,33);
-            Label(surface,error.Length>0?error:handsOnly?L("Point with your right hand and pinch to select.","用右手指向选项，捏合拇指和食指选择。"):L("Point with the right controller and squeeze its trigger to select.","用右手柄指向选项，按右扳机选择。"),0,-340,1002,65,25,ink,false,true);
-        }
+        if(view==View.Setup)SetupPanel();
         else if(view==View.Pick)
         {
             Header(Title(pick));
@@ -100,22 +98,27 @@ public sealed partial class SpeakApp
                 int j=i;
                 Button(options[i],i%2==0?-245:245,72-(i/2)*114,456,89,()=>Select(j),i==Index(pick),32);
             }
-            Button(L("Back","返回"),0,-295,388,77,Home);
+            Button(L("Back","返回"),0,-295,388,77,()=>{view=View.Setup;Draw();});
         }
         else if(view==View.Custom)CustomPanel();
         else if(view==View.Ready)
         {
             Header(L("Your examiner is "+ExaminerNames[actor],"本次考官为 "+ExaminerNames[actor]));
             Label(surface,Value(1)+"   /   "+Value(0)+"   /   "+Value(5),0,69,993,88,36,accent,true,true);
-            Label(surface,handsOnly?L("Speak after the examiner finishes. Pause to send your answer. Point and pinch to select controls.","考官说完后即可作答。停顿后自动提交，指向并捏合即可操作。"):L("Speak after the examiner finishes. Take a short pause to send your answer. You can also hold the left trigger while speaking.","考官说完后即可作答。停顿片刻会自动提交，也可以按住左扳机说话。"),0,-68,911,149,32,ink,false,true);
+            Label(surface,L("Listen first. Then answer out loud.","先听问题，再开口回答。"),0,-29,958,71,36,ink,true,true);
+            Label(surface,handsOnly?L("Pause briefly to send your answer.","说完稍作停顿，就会自动提交。"):
+                L("Pause to send, or hold the left trigger while you speak.","停顿后自动提交，也可以按住左扳机说话。"),0,-108,986,83,29,ink,false,true);
             Label(surface,error,0,-188,968,61,27,accent,false,true);
             Button(L("Edit setup","修改设置"),-255,-286,400,88,Home);
             Button(mock?L("Start mock exam","开始模拟考试"):L("Start practice","开始练习"),208,-286,496,88,StartSession,true,35);
         }
         else if(view==View.Summary)
         {
-            Header(L("Your feedback","练习反馈"));
-            var review=Label(surface,feedback,0,-38,975,355,30,ink);
+            Header(reviewFailed && feedback.Length>0?L("Last feedback • Refresh failed","刷新失败，保留上次反馈"):L("Your feedback","练习反馈"));
+            string message=feedback.Length>0?feedback:reviewFailed?
+                L("Feedback unavailable. Check the connection and retry.","反馈暂不可用，请检查网络并重试。"):
+                L("Answer one question to receive coaching.","回答至少一个问题后即可获得反馈。");
+            var review=Label(surface,message,0,-38,975,355,30,ink);
             review.enableAutoSizing=false;review.overflowMode=TextOverflowModes.Page;
             review.alignment=TextAlignmentOptions.TopLeft;
             review.ForceMeshUpdate();
@@ -132,36 +135,111 @@ public sealed partial class SpeakApp
             int count=Math.Max(1,review.textInfo.pageCount);
             page=Mathf.Clamp(page,0,count-1);review.pageToDisplay=page+1;
             if(count>1)Button(L("Next page","下一页")+"   "+(page+1)+" / "+count,0,-201,384,63,()=>{page=(page+1)%count;Draw();});
-            Button(L("New session","新会话"),-240,-289,440,82,Home,true);
-            Button(L("Refresh feedback","重新生成反馈"),240,-289,440,82,Finish);
+            Button(L("Edit setup","修改设置"),-240,-289,440,82,Home);
+            if(answers>0 && !reviewFailed)
+                Button(L("Refresh","刷新反馈"),159,321,222,66,Finish);
+            if(answers>0 && reviewFailed)
+                Button(L("Retry feedback","重试反馈"),240,-289,440,82,Finish,true);
+            else
+                Button(mock?L("Try again","再考一次"):L("Practice again","再练一次"),240,-289,440,82,PracticeAgain,true);
         }
         else
         {
-            Header(view==View.Reviewing?L("Reviewing your answers…","正在分析回答…"):L("Preparing your session…","正在准备…"));
-            Label(surface,Value(0)+"   /   "+Value(1),0,10,944,112,40,accent,true,true);
+            bool dictation=topicBeforeEdit!=null;
+            Header(dictation?L("Transcribing your topic…","正在识别题目…"):
+                view==View.Reviewing?L("Reviewing your answers…","正在分析回答…"):L("Preparing your session…","正在准备…"));
+            Label(surface,dictation?Value(0):Value(0)+"   /   "+Value(1),0,10,944,112,40,accent,true,true);
             Button(L("Back to setup","返回设置"),0,-270,418,84,Home);
         }
     }
+    void SetupPanel()
+    {
+        if(optionsOpen)
+        {
+            Header(L("More settings","更多设置"));
+            for(int i=0;i<extraFields.Length;i++)
+            {
+                int field=extraFields[i];
+                float y=68-106*i;
+                Label(surface,Title(field),-287,y,370,74,33,ink,true);
+                Button(Value(field),199,y,548,80,()=>PickField(field),false,32);
+            }
+            Button(L("Done","完成"),0,-282,946,82,()=>{optionsOpen=false;Draw();},true,33);
+            return;
+        }
+        Button(L("Modes","切换模式"),159,321,222,66,ShowModes);
+        for(int i=0;i<basicFields.Length;i++)
+        {
+            int field=basicFields[i];
+            float x=i%2==0?-249:249,y=206-128*(i/2);
+            Label(surface,Title(field),x,y,467,42,27,accent,true);
+            Button(Value(field),x,y-58,467,72,()=>PickField(field),false,32);
+        }
+        Button(realRoom?L("Real room","现实房间"):L("Virtual room","虚拟房间"),-249,-94,467,72,()=>{
+            choosingRoom=false;view=View.Rooms;Draw();
+        });
+        Button(L("More settings","更多设置"),249,-94,467,72,()=>{optionsOpen=true;Draw();});
+        string summary=Value(2)+"   ·   "+Value(3)+"   ·   "+Value(6);
+        Label(surface,error.Length>0?error:summary,0,-185,978,74,27,error.Length>0?ink:accent,false,true);
+        bool hasLines=saved!=null && saved.Count>0;
+        if(hasLines)Button(L("Saved lines","收藏句子")+" ("+saved.Count+")",-249,-287,467,88,()=>BrowseLine(0),false,31);
+        Button(L("Get ready","准备开始"),hasLines?249:0,-287,hasLines?467:965,88,Prepare,true,34);
+    }
+    void PickField(int field)
+    {
+        pick=field;
+        view=View.Pick;
+        Draw();
+    }
+
     void Header(string title)=>Label(surface,title,0,189,1000,95,43,ink,true,true);
     void SwitchUI()
     {
-        zh=!zh;brain?.SetUI(zh);error=error.Length>0?L("Please retry.","请重试。"):"";Draw();
+        zh=!zh;brain?.SetUI(zh);
+        if(error.Length>0)error=L(issue.en,issue.cn);
+        Draw();
+    }
+    string TopicText=>string.IsNullOrEmpty(custom)?L("Type a topic or dictate it.","输入题目，或使用语音输入。"):custom;
+    void TypeTopic(char key)
+    {
+        if(key=='\b')
+        {
+            if(custom.Length==0)return;
+            int length=custom.Length;
+            custom=custom.Substring(0,length-(length>1 && char.IsSurrogatePair(custom,length-2)?2:1));
+        }
+        else if(custom.Length<160)custom+=key;
+        topicField.text=TopicText;
+        if(error.Length>0){error="";topicHint.text="";}
     }
     void CustomPanel()
     {
-        Label(surface,custom.Length>0?custom:L("Enter a topic or dictate it in your practice language.","请输入题目，或用练习语言口述。"),0,174,958,131,32,ink,false,true);
+        topicField=Label(surface,TopicText,0,174,958,131,32,ink,false,true);
         string[] rows={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};
         for(int r=0;r<rows.Length;r++)for(int i=0;i<rows[r].Length;i++)
         {
             char ch=rows[r][i];
-            Button(ch.ToString(),(i-(rows[r].Length-1)/2f)*96,55-r*77,84,66,()=>{if(custom.Length<160)custom+=ch;Draw();});
+            Button(ch.ToString(),(i-(rows[r].Length-1)/2f)*96,55-r*77,84,66,()=>TypeTopic(ch));
         }
-        Button(L("Space","空格"),-353,-176,238,64,()=>{if(custom.Length<160)custom+=" ";Draw();});
-        Button(L("Delete","退格"),-92,-176,245,64,()=>{if(custom.Length>0)custom=custom.Substring(0,custom.Length-1);Draw();});
+        Button(L("Space","空格"),-353,-176,238,64,()=>TypeTopic(' '));
+        Button(L("Delete","退格"),-92,-176,245,64,()=>TypeTopic('\b'));
         Button(customRecording?L("Stop dictation","结束口述"):L("Dictate","语音输入"),265,-176,402,64,()=>{if(customRecording)StopMic(true);else StartMic(true);},true);
-        Label(surface,error,0,-236,975,45,24,accent,false,true);
-        Button(L("Cancel","取消"),-247,-303,438,76,()=>{exam=0;Home();});
-        Button(L("Use topic","使用题目"),247,-303,438,76,()=>{if(!string.IsNullOrWhiteSpace(custom))Home();},true);
+        topicHint=Label(surface,error,0,-236,975,45,24,accent,false,true);
+        Button(L("Cancel","取消"),-247,-303,438,76,Home);
+        Button(L("Use topic","使用题目"),247,-303,438,76,AcceptTopic,true);
+    }
+    void AcceptTopic()
+    {
+        if(string.IsNullOrWhiteSpace(custom))
+        {
+            Issue("Enter a topic first.","请先输入题目。");
+            topicHint.text=error;
+            return;
+        }
+        custom=custom.Trim();
+        topicBeforeEdit=null;
+        exam=Exams.Length-1;
+        Home();
     }
     bool CanRepeat=>!paused && (turn==Turn.Wait||turn==Turn.Listening);
     void LivePanel()

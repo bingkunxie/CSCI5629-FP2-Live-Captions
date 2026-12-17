@@ -4,7 +4,7 @@ Open Assets/Scenes/SpeakRoom.unity in Unity 6000.6.0f1. The scene builds the stu
 
 ## Choose who to talk to
 
-**Talk to a person** opens Quest passthrough with a small caption panel below the other person's face. No room scan or AI examiner is involved. Tap the language direction to select what the other person speaks, English or Mandarin. Tell them that the headset sends speech to the course transcription and translation services and get their agreement. Choose **Start captions**, grant microphone permission if asked, then press Start again if necessary. The translation appears above the original words.
+**Talk to a person** opens Quest passthrough with a small caption panel below the other person's face. No room scan or AI examiner is involved. Choose the language direction to select what the other person speaks, English or Mandarin. Tell them that the headset sends speech to the course transcription and translation services and get their agreement. Choose **Start captions**, grant microphone permission if asked, then press Start again if necessary. The translation appears above the original words.
 
 - Captions update by phrase after about 0.64 seconds of quiet or up to nine seconds of speech, plus network time. The microphone can collect the next phrase while previous phrases translate. If three phrases are waiting, capture pauses until the service catches up. If translation fails after transcription, **Retry translation** uses the retained words before processing any later phrases already waiting in memory. If recognition returns no words, restart captions and repeat the missed phrase. Pausing, leaving or switching languages clears pending speech.
 - Choose **Pause** to stop the microphone or **Back** to leave. Removing the headset pauses capture. Changing direction cancels pending phrases, clears the old caption and restarts only if you were listening. The app does not save this mode as a meeting recording. It uses one microphone and a manually selected source language, so take turns and avoid overlapping speech.
@@ -14,7 +14,7 @@ Open Assets/Scenes/SpeakRoom.unity in Unity 6000.6.0f1. The scene builds the stu
 ## From a conversation to AI practice
 
 1. Ask the other person before saving or reusing their words. In **Talk to a person**, choose **Save for AI** when both lines are visible. This saves the displayed text pair on this headset. It works while captions are running or paused. Only a completed translation can be saved. A saved line is marked **Saved**.
-2. Choose **Back → Practice with AI**, then either room. On the setup screen choose the language you want to speak. **Saved lines** appears beside **Prepare interview** only when you have saved something.
+2. Choose **Back → Practice with AI**, then either room. On the setup screen choose the language you want to speak. **Saved lines** appears beside **Get ready** only when you have saved something.
 3. Browse with **Previous** and **Next**. Your practice language is on top. **More** pages through a long pair. Choose **Practice in English** or **Practice in Mandarin** to send that side of this one pair to the course AI service. The AI plays a conversation partner, asks a related question and follows up on your answer. The usual exam topic stays available when you return to setup. Level, session type, duration, voice style and whiteboard settings still apply.
 4. Use **Remove** and confirm to delete one pair. Removing the last pair restores the original setup screen.
 
@@ -23,23 +23,24 @@ Saving uses the app's private files on the headset. This collection contains onl
 
 ## AI room choice on Quest 3
 
-**Virtual room** opens the interview studio without a scan. To place an examiner in your surroundings, choose **Real room**.
+**Virtual room** opens the interview studio without a scan. To place an examiner in your surroundings, choose **Real room**. Use **Back** on the scan screen to return to the room choice.
 
 1. Choose **Scan room** and grant spatial data access when Quest asks. Follow Space Setup around the room and include the floor and furniture. If you already mapped this room, **Use saved scan** loads that map. Scan again after moving furniture.
 2. Aim the right controller at clear floor at least 75 cm away. Hold the trigger and drag to move the standing examiner. Release at a valid spot to keep that position. You can drag again before selecting **Done**.
 3. To seat the examiner, aim at a low scanned surface or drag within 20 cm of its edge. An orange outline marks the top. The examiner snaps near the edge facing you. Drag back onto open floor to stand, or switch **Auto-sit on** to **Stand only**. A usable top must be more than 2 cm above the floor, strictly below half the 1.78 m avatar height and at least 35 cm wide and deep. Only horizontal planes and volumes identified in Quest's room model count. The outline is for the virtual character and does not assess whether a real object can support a person.
-4. Choose **Done**, then **Prepare interview**. To reposition before an interview, open the room field again and choose **Real room**. Choose **Virtual room** to return to the studio. The room choice and position last for the current app session. Existing language, task and interview settings stay in place.
+4. Choose **Done**, then **Get ready**. To reposition before an interview, open the room field again and choose **Real room**. Choose **Virtual room** to return to the studio. The room choice and position last for the current app session. Existing language, task and interview settings stay in place.
 
 The app uses the Meta XR Scene API and MR Utility Kit locally. The app does not include room geometry or passthrough images in speech requests. If permission is denied, allow spatial data in Quest app settings, or use the studio. If the floor or a seat is missing, finish a new scan that includes the relevant furniture. Space Setup and optical alignment must be checked on the headset.
 
 ## Quick interview
 
 1. Point the right controller and squeeze its front trigger to select an option. With Quest hand tracking enabled, put both controllers down and keep your hands in view. Point with your right hand and pinch your thumb and index finger to select. The interface starts in English. The language button changes the interface independently of the interview.
-2. Try English, IELTS, Intermediate, Professional, Practice, 3 minutes and Bilingual. For Mandarin try HSKK. For a custom topic select Other and use the letter keyboard or Dictate in your practice language.
-3. Choose Prepare interview. The gateway prepares the opening and audio. The ready screen identifies your examiner. Sarah, Marcus, Lin and David each use a distinct English and Mandarin voice. All four appear in shuffled order before the next rotation, with no consecutive repeats. The app remembers the most recent examiner across launches. Changing setup before starting or retrying a failed request keeps that assignment. The examiner’s appearance is independent of the selected interaction style. Choose Start practice when ready. If asked, allow microphone access and press Start again.
+2. Start with English, IELTS, Practice and 3 minutes. **More settings** contains the level, examiner style and whiteboard. The setup screen shows these three choices together. For Mandarin try HSKK. For a custom topic select Other and use the letter keyboard or Dictate in your practice language.
+   Practice and mock exam remember separate whiteboard settings for this visit. Select **Other** to enter a topic. **Cancel** preserves your previous task and text. **Use topic** confirms your changes.
+3. Choose **Get ready**. The gateway prepares the opening and audio. The ready screen identifies your examiner. Sarah, Marcus, Lin and David each use a distinct English and Mandarin voice. All four appear in shuffled order before the next rotation, with no consecutive repeats. The app remembers the most recent examiner across launches. Changing setup before starting or retrying a failed request keeps that assignment. The examiner’s appearance is independent of the selected interaction style. Choose Start practice when ready. If asked, allow microphone access and press Start again.
 4. Wait for the examiner to finish. Answer naturally. A pause of about 1.55 seconds submits the turn. For deliberate control, choose Use left trigger, hold it to talk, and release to send. Use auto restores automatic listening. The app also returns to automatic listening when it detects bare hands. A single recording is limited to about one minute.
 5. Look right for the full transcript. Larger originals appear above smaller translations as each turn completes. Either thumbstick scrolls up or down. You can also pinch the board and drag the text with your right hand, or drag with the right trigger. Older turns stay in place while you read. Scroll to the bottom or select Back to latest to follow new turns again. Hide board / Show board changes visibility during the session. Mock exam defaults to hidden captions and uses more formal prompts. Both modes are timed practice, without official grading.
-6. Pause to take a break. Repeat replays the current question. Finish requests coaching based on the most recent six answers. Speech and text go through the UMN course services. Session answers are temporary. Feedback explanations follow your interface language, while suggested phrasing follows the language you practice. The app checks that the quoted phrase appears in your transcript and retries once if the response cannot be used. If both attempts fail, a labeled local exercise uses your latest answer. Select Refresh feedback to request coaching again.
+6. Pause to take a break. Repeat replays the current question. When a request fails, the retry message identifies the stage. Retry can reuse the current answer clip, request the next question or play the question again. Finish requests coaching based on the most recent six answers. Speech and text go through the UMN course services. Session answers are temporary. Feedback explanations follow your interface language, while suggested phrasing follows the language you practice. The app checks that the quoted phrase appears in your transcript and retries once if the response cannot be used. If both attempts fail, a labeled local exercise uses your latest answer. Use **Refresh** to request coaching again, or **Retry feedback** if the request failed. **Practice again** keeps the same topic, including a selected saved line, and starts a fresh conversation with a new examiner. If a refresh fails, the last readable feedback stays on screen, including your current page. **Edit setup** returns to the options.
 
 ## Avatars and studio
 
@@ -49,25 +50,41 @@ The studio combines the furniture, flowers, pottery and window scenery into five
 
 The studio has 34,456 triangles. The player prepares the four examiners at scene load and activates one at a time. This trades a longer load and additional resident meshes for smoother transitions. Inactive participants do not animate, render or subscribe to hand tracking. The desk controls keep their existing canvas when only the status text changes.
 
-| Examiner | Head, previous | Head, current | Full seated model, previous | Full seated model, current |
-| --- | ---: | ---: | ---: | ---: |
-| Sarah | 67,824 | 149,756 | 109,180 | 240,124 |
-| Marcus | 71,204 | 158,384 | 116,344 | 257,248 |
-| Lin | 83,984 | 187,484 | 126,036 | 279,400 |
-| David | 69,992 | 156,032 | 117,308 | 259,792 |
+### Distance and detail
 
-Counts compare active triangles against commit `aa5d0e1`. The full model includes the head, torso, seated legs, sleeves and both OpenXR hands. The learner and studio are excluded. Run `SpeakRoomArtTests` in Edit Mode to check the geometry budget, hand contact, mesh reuse, switching and desktop height.
+The active examiner has three adjustable surfaces. The face, crown and jacket use the same parametric models at both distances. Skin creases, iris shading, a tapered hairline and coat folds add local detail. At 1.72 m from the face, a background task starts sampling the close surfaces. The app uploads one mesh per frame, then swaps the existing renderers below 1.38 m. It retains the current expression. The normal meshes return beyond 1.55 m. Four seconds outside 1.72 m release the extra buffers. Hiding or changing the examiner also releases them. The hands and room stay at their usual resolution.
+
+When rendering repeatedly misses the 72 Hz target, the close view first reuses the desk jacket, then the desk hair. The face retains the dense mesh throughout. Each step takes 0.48 s of accumulated slow frames above 20.83 ms, with healthy frames reducing that total. Pauses above 120 ms are ignored. Stepping back past 1.55 m and approaching again allows the full model to return. In the diagnostic log, `trim=0` at the end of a close sample means full detail. A value of 1 or 2 reports which protective step was active.
+
+| Examiner | Previous full model | Desk | Close | Increase at close range | Previous head | Close head |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sarah | 240,124 | 193,648 | 862,336 | 259.12% | 149,756 | 611,256 |
+| Marcus | 257,248 | 207,992 | 862,460 | 235.26% | 158,384 | 605,536 |
+| Lin | 279,400 | 227,552 | 899,360 | 221.89% | 187,484 | 647,392 |
+| David | 259,792 | 210,128 | 876,536 | 237.40% | 156,032 | 616,272 |
+
+Counts compare active triangles at full detail with commit `a61e369`. The full seated model includes the head, torso, legs, sleeves and both OpenXR hands. The learner and studio are excluded. Head counts are a subset of the full model. The percentage measures the change in triangle count from the previous version to the highest detail level. The standard view reduces triangle counts by 18.6–19.4%. Run `SpeakRoomArtTests` in Edit Mode to check both distance budgets, expressions, desk contact, jaw clearance, mesh reuse and switching.
+
+The microphone path writes PCM16 directly from the conditioned sample array and reuses a level-meter buffer across phrases. Typing a topic updates its text in place, keeping the keyboard and pointer targets intact.
 
 ### Reproducing the Quest frame check
 
 Use a development build, a stationary Quest in a safe play area and a short synthetic English voice clip. The test uses the virtual studio and never opens the microphone. All test files are single-use inputs in the app's private directory. A normal launch has no test UI.
 
 1. Copy a 16 kHz, mono, PCM16 WAV of 8 to 10 seconds into `files/frame-voice.wav` using Android `run-as edu.umn.csci5629.speakroom`. The file size limit is 2 MB.
-2. In that same private directory write `replay` to `frame-check` for the four-examiner run. The alternative value `online` uses the configured gateway for an opening question, synthetic answer, transcription and follow-up. It can consume gateway usage. Use only generated audio.
+2. In that same private directory write `replay` to `frame-check` for the four-examiner run. Use `close` for a stationary near view, with the virtual head moved forward by 80 cm. It waits for the dense mesh and checks that it remained active. The alternative value `online` uses the configured gateway for an opening question, synthetic answer, transcription and follow-up. It can consume gateway usage. Use only generated audio.
 3. Cold-start the app, keep input focus and collect `adb logcat` for the SpeakRoom process. Filter for `[SpeakFrames]` and `VrApi`. A valid run ends in `[SpeakFrames] complete`. Start again with fresh inputs if interrupted. Do not count menu or background frames.
 4. Each replay window lasts 18 seconds after warm-up. It includes an opening, listening, thinking, a transcript change and another spoken turn. Check frame intervals and stale frames separately. At 72 Hz, the test flags Unity intervals above 20.83 ms. The desk check samples the skinned hands after the timing window. Negative clearance in millimetres means penetration. The first examiner is already selected, so only switches 1 through 3 measure a change of examiner.
 
-### Quest 3 measurements on 2026-12-15
+### Verification on 2026-12-16
+
+The ARM64 development APK was installed with an in-place update on a Quest 3. Its SHA-256 matched the local package. A normal cold start reached the conversation chooser without starting a microphone recording. The headset requested physical boundary confirmation before the sustained frame test could start. There is no current measured FPS, online speech latency or worn passthrough result for this build. The December 15 figures below describe the earlier build.
+
+In the editor, the streaming test cancelled an in-progress load, approached again, selected the close model, exercised both load protections with injected frame durations and verified that the same detailed animated face stayed attached. A separate sweep sampled 1,848 hand poses across the four examiners. The smallest sampled heights above the desk were 1.42 mm for hands and 1.42 mm for sleeves. These checks cover the tested poses only.
+
+The signed package is 99,037,470 bytes. To avoid unused space from incremental APK packaging, the Gradle launcher packaging task ran again on the same compiled inputs. The SHA-256 of each of the 809 ZIP entries matched the incremental build. The size difference primarily comes from the packaging layout.
+
+### Quest 3 measurements on 2026-12-15 (previous version)
 
 The Android player prepares its JSON and request handlers during scene loading without sending a request. Bilingual replies batch new glyphs and update the answer translation and next question in a single layout pass.
 
@@ -88,7 +105,7 @@ The test headset ran at 72 Hz in the virtual studio. The baseline was `aa5d0e1` 
 
 ## Build and test
 
-Use the existing course network route and keep credentials outside the repository. Run from the project root with the Editor closed. Use your own absolute key-file path in UMN_GATEWAY_KEY_FILE. On eduroam the standalone app can use direct access. For USB, run the relay in a separate terminal on a Mac with gateway access.
+Use the existing course network route and keep credentials outside the repository. The standard SpeakRoom build uses a disabled Meta XR DevAgent. Its editor callback clears the automatically injected workstation address and bridge token before Android packaging. The editor bridge is separate from the speech gateway. Run from the project root with the Editor closed. Use your own absolute key-file path in UMN_GATEWAY_KEY_FILE. On eduroam the standalone app can use direct access. For USB, run the relay in a separate terminal on a Mac with gateway access.
 
 ```sh
 UNITY_EDITOR=/Applications/Unity/Hub/Editor/6000.6.0f1/Unity.app/Contents/MacOS/Unity

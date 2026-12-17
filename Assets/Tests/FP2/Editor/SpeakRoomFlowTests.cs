@@ -318,6 +318,120 @@ public class SpeakRoomFlowTests
         Assert.That(Get("exam"),Is.EqualTo(1));
         Assert.IsTrue((bool)Get("mandarin"));
     }
+    [Test] public void MoreSettingsReturnToTheRightLevelWithoutLosingChoices()
+    {
+        CheckVisibleButtons();
+        Click("More settings");CheckVisibleButtons();
+        Click("Intermediate");Click("Advanced");
+        Click("Professional");Click("Back");
+        Click("Bilingual");Click("Original only");
+        Click("中文");CheckVisibleButtons();Click("完成");
+        Assert.AreEqual(4,Get("level"));Assert.AreEqual(1,Get("captions"));
+        Click("更多设置");Click("高级");Click("返回");Click("完成");
+        Assert.IsFalse((bool)Get("optionsOpen"));
+    }
+
+    [Test] public void CancellingTopicEditRestoresTheTaskAndThePreviousText()
+    {
+        Set("voice",app.gameObject.AddComponent<AudioSource>());
+        Click("IELTS");Click("Job interview");Click("Job interview");Click("Other");
+        Click("A");Click("中文");Click("取消");
+        Assert.AreEqual(4,Get("exam"));Assert.AreEqual("",Get("custom"));
+        Click("求职面试");Click("其他");Click("B");Click("使用题目");
+        Click("B");Click("其他");Click("C");Click("取消");
+        Assert.AreEqual("B",Get("custom"));Assert.AreEqual(5,Get("exam"));
+        Assert.AreEqual("Setup",Get("view").ToString());
+    }
+
+    [Test] public void PracticeAndMockRememberTheirOwnWhiteboardChoices()
+    {
+        Click("More settings");Click("Bilingual");Click("Original only");Click("Done");
+        Click("Practice");Click("Practice");Assert.AreEqual(1,Get("captions"));
+        Click("Practice");Click("Mock exam");Assert.AreEqual(2,Get("captions"));
+        Click("More settings");Click("Hidden");Click("Bilingual");Click("Done");
+        Click("Mock exam");Click("Practice");Assert.AreEqual(1,Get("captions"));
+        Click("Practice");Click("Mock exam");Assert.AreEqual(0,Get("captions"));
+    }
+
+    [Test] public void ChangingUiKeepsTheReasonForRetryAndLeavesTheAnswerIntact()
+    {
+        Live();
+        var audio=new byte[2];Set("pendingWav",audio);
+        Call("Failure",new InvalidOperationException());Call("Draw");
+        Assert.That((string)Get("error"),Does.Contain("answer"));
+        Click("中文");Assert.That((string)Get("error"),Does.Contain("回答"));
+        Assert.AreSame(audio,Get("pendingWav"));
+        Click("EN");Assert.That((string)Get("error"),Does.Contain("answer"));
+    }
+
+    [Test] public void FailedFeedbackRefreshKeepsPreviousCoaching()
+    {
+        Set("voice",app.gameObject.AddComponent<AudioSource>());
+        Set("answers",1);Call("ShowFeedback","Try more examples.");
+        Call("ShowFeedback",new object[]{null});
+        Assert.IsTrue((bool)Get("reviewFailed"));
+        Assert.AreEqual("Try more examples.",Get("feedback"));
+        Assert.AreEqual("Summary",Get("view").ToString());
+        CheckVisibleButtons();
+        Call("ShowFeedback","Try again tomorrow.");
+        Assert.IsFalse((bool)Get("reviewFailed"));
+        Assert.AreEqual("Try again tomorrow.",Get("feedback"));
+    }
+
+    [Test] public void TypingDoesNotRebuildTheKeyboardOrSplitSurrogatePairs()
+    {
+        Click("IELTS");Click("Other");
+        var keyboard=Get("surface");
+        Click("A");Click("Space");Click("B");Click("Delete");
+        Assert.AreEqual("A ",Get("custom"));
+        Set("custom","A\U0001F30D");Click("Delete");
+        Assert.AreEqual("A",Get("custom"));
+        Assert.AreSame(keyboard,Get("surface"));
+    }
+
+    [Test] public void ScanCanReturnWithoutStartingAIOrChangingThePracticeLanguage()
+    {
+        Call("ShowModes");Click("Practice with AI");CheckVisibleButtons();
+        Click("Real room");CheckVisibleButtons();
+        int id=(int)Get("scanId");Click("Back");
+        Assert.Greater((int)Get("scanId"),id);
+        Assert.AreEqual("Rooms",Get("view").ToString());
+        Click("Back");
+        Assert.AreEqual("Modes",Get("view").ToString());
+        Assert.IsNull(Get("brain"));Assert.IsFalse((bool)Get("listening"));
+    }
+
+    [Test] public void ReplayWithSavedLineRetainsOnlyThePromptOnNetworkFailure()
+    {
+        WithLines(lines=>{
+            lines.Save(new FP2.Captions.PracticeLine("We are early.","我们来早了。"));
+            Set("rehearsal","We are early.");Set("answers",3);
+            Set("assigned",true);
+            Set("humans",app.gameObject.AddComponent(Type.GetType("SpeakHumans, Assembly-CSharp",true)));
+            Set("feedback","Try a shorter answer.");
+            Set("view",Enum.Parse(Get("view").GetType(),"Summary"));Call("Draw");
+            CheckVisibleButtons();Click("Practice again");
+            Assert.AreEqual("Saved",Get("view").ToString());
+            Assert.AreEqual(0,Get("answers"));Assert.IsEmpty((string)Get("rehearsal"));
+            Assert.IsNotEmpty((string)Get("error"));Assert.AreEqual(1,lines.Count);
+        });
+    }
+
+    [Test] public void DirectWavMatchesThePcm16HeaderAndClampsSamples()
+    {
+        var wav=Type.GetType("WavUtility, Assembly-CSharp",true).GetMethod("FromSamples");
+        var data=(byte[])wav.Invoke(null,new object[]{new[]{-2f,0f,.5f,2f},1,16000});
+        Assert.AreEqual(52,data.Length);
+        Assert.AreEqual("RIFF",System.Text.Encoding.ASCII.GetString(data,0,4));
+        Assert.AreEqual(44,BitConverter.ToInt32(data,4));
+        Assert.AreEqual(16000,BitConverter.ToInt32(data,24));
+        Assert.AreEqual(32000,BitConverter.ToInt32(data,28));
+        Assert.AreEqual(8,BitConverter.ToInt32(data,40));
+        Assert.AreEqual(-32767,BitConverter.ToInt16(data,44));
+        Assert.AreEqual(16383,BitConverter.ToInt16(data,48));
+        Assert.AreEqual(32767,BitConverter.ToInt16(data,50));
+    }
+
     [Test] public void MockCanRevealThenHideTheBoardWithoutChangingLanguage()
     {
         Click("Practice");Click("Mock exam");

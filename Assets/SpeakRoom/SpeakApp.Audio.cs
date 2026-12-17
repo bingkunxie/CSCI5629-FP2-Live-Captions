@@ -21,18 +21,20 @@ public sealed partial class SpeakApp
         if(!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
         {
             UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
-            error=L("Allow the microphone, then try again.","请允许使用麦克风后重试。");turn=Turn.Failed;Draw();return;
+            Issue("Allow the microphone, then try again.","请允许使用麦克风后重试。");turn=Turn.Failed;Draw();return;
         }
 #endif
         try
         {
-            if(Microphone.devices.Length==0)throw new InvalidOperationException();
-            mic=Microphone.devices[0];
+            var devices=Microphone.devices;
+            if(devices.Length==0)throw new InvalidOperationException();
+            mic=devices[0];
             recording=Microphone.Start(mic,false,topic?20:65,16000);
             if(recording==null)throw new InvalidOperationException();
             customRecording=topic;
             checkedAt=firstVoice=0;opened=Now;gate.Reset();peak=0;
-            chunk=new float[recording.channels*Math.Max(1,recording.frequency/25)];
+            int window=recording.channels*Math.Max(1,recording.frequency/25);
+            if(chunk==null || chunk.Length!=window)chunk=new float[window];
             if(view==View.Chat)return;
             if(!topic){turn=Turn.Listening;humans.Listening=true;}
             Draw();
@@ -43,7 +45,7 @@ public sealed partial class SpeakApp
     {
         StopMic(false);
         if(view==View.Chat)StopChat();
-        error=L("Microphone unavailable. Check access and retry.","麦克风不可用，请检查权限并重试。");
+        Issue("Microphone unavailable. Check access and retry.","麦克风不可用，请检查权限并重试。");
         turn=Turn.Failed; Draw();
     }
     void Sample(bool automatic)
@@ -92,19 +94,13 @@ public sealed partial class SpeakApp
             if(frames<clip.frequency/4 || !clip.GetData(data,offset))throw new InvalidOperationException();
             var clean=AudioConditioner.Process(data,clip.channels,clip.frequency,true);
             if(clean.Reject)throw new InvalidOperationException();
-            var mono=AudioClip.Create("Answer",clean.Samples.Length,1,clip.frequency,false);
-            try
+            var wav=WavUtility.FromSamples(clean.Samples,1,clip.frequency);
+            if(view==View.Chat)
             {
-                mono.SetData(clean.Samples,0);
-                var wav=WavUtility.FromAudioClip(mono,clean.Samples.Length);
-                if(view==View.Chat)
-                {
-                    if(conversation.Enqueue(wav))repeatPhraseUntil=0;
-                    else repeatPhraseUntil=Now+2.5f;
-                }
-                else Process(wav,topic);
+                if(conversation.Enqueue(wav))repeatPhraseUntil=0;
+                else repeatPhraseUntil=Now+2.5f;
             }
-            finally{Destroy(mono);}
+            else Process(wav,topic);
         }
         catch(Exception ex)
         {
@@ -114,7 +110,7 @@ public sealed partial class SpeakApp
                 repeatPhraseUntil=Now+2.5f;
                 return;
             }
-            error=L("I couldn't hear that. Please try again.","没有听清，请再试一次。");
+            Issue("I couldn't hear that. Please try again.","没有听清，请再试一次。");
             if(!topic){turn=Turn.Wait;listenAt=Now+1.7f;}
             Draw();
         }

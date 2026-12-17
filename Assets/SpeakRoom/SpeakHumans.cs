@@ -106,13 +106,13 @@ public partial class SpeakHumans : MonoBehaviour
         }
 
         float Opening(float row)=>Max(0,.0095f*(row-1.95f));
-        Surface(body,"Open blazer",suit,80,58,(u,v)=>{
+        Scalable(body,"Open blazer",suit,80,58,(u,v)=>{
             float row=9.6f*v;
             var p=Cut(row);
             float edge=Asin(Min(.999f,Opening(row)/p.y));
             float a=Lerp(edge,2*PI-edge,u);
-            return P(Sin(a)*(p.y+.004f),p.x,p.w-Cos(a)*(p.z+.004f));
-        });
+            return JacketFold(a,u,v,p);
+        },448,224,reduceAt:1);
         Vector3 Blouse(float u,float v)
         {
             float x=(2*u-1)*(.012f+.058f*v);

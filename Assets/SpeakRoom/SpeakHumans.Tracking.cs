@@ -20,6 +20,7 @@ public partial class SpeakHumans
 
     void OnDisable()
     {
+        ReleaseDetail();
         if(hands!=null) hands.updatedHands-=BeforeDisplay;
         hands=null;
         nextHandSearch=0;

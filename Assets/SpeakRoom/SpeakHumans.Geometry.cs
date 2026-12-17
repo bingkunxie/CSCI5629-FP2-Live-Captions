@@ -59,14 +59,29 @@ public partial class SpeakHumans
     // The learner and tracked OpenXR hands use their existing geometry.
     bool Refine(Transform parent)=>parent.IsChildOf(examiner) ||
         (examinerArms && parent.IsChildOf(examinerArms));
-    static int Dense(int segments)=>segments+(segments+1)/2;
+    static int Dense(int segments)=>segments+(segments+3)/4;
+    static int[] Triangles(int nx,int ny,bool flip)
+    {
+        var triangles=new int[nx*ny*6];
+        int k=0;
+        for(int j=0;j<ny;j++)for(int i=0;i<nx;i++)
+        {
+            int a=j*(nx+1)+i,b=a+nx+1;
+            triangles[k++]=a; triangles[k++]=b; triangles[k++]=a+1;
+            triangles[k++]=a+1; triangles[k++]=b; triangles[k++]=b+1;
+        }
+        if(flip)Array.Reverse(triangles);
+        return triangles;
+    }
 
     // A regular parametric grid. Moving eyelids and lips reuse their buffers.
     sealed class Grid
     {
         public int cols,rows;
         public Mesh mesh;
-        public Vector3[] vertices;
+        public Vector3[] vertices,normals;
+        public int[] indices;
+        public List<(int index,Vector3 neutral,Vector2 weights)> muscles;
         public Vector2[] uv;
         public Transform root;
         public void Upload(bool texture=false)
@@ -89,20 +104,14 @@ public partial class SpeakHumans
         var mesh=Keep(new Mesh {name=label});
         var g=new Grid{root=t,mesh=mesh,cols=nx,rows=ny,
             vertices=new Vector3[(nx+1)*(ny+1)],uv=new Vector2[(nx+1)*(ny+1)]};
-        int[] triangles=new int[nx*ny*6];
-        int k=0;
+        int[] triangles=Triangles(nx,ny,flip);
         for(int j=0;j<=ny;j++) for(int i=0;i<=nx;i++)
         {
             int a=j*(nx+1)+i;
             float u=(float)i/nx,v=(float)j/ny;
             g.uv[a]=new Vector2(u,v);
             if(point!=null) g.vertices[a]=point(u,v);
-            if(j==ny || i==nx) continue;
-            int b=a+nx+1;
-            triangles[k++]=a; triangles[k++]=b; triangles[k++]=a+1;
-            triangles[k++]=a+1; triangles[k++]=b; triangles[k++]=b+1;
         }
-        if(flip) Array.Reverse(triangles);
         if(point==null) mesh.MarkDynamic();
         mesh.vertices=g.vertices;
         mesh.uv=g.uv;
@@ -188,6 +197,7 @@ public partial class SpeakHumans
         var matrix=root.worldToLocalMatrix;
         foreach(var f in root.GetComponentsInChildren<MeshFilter>())
         {
+            if(patches.Exists(p=>p.target==f))continue;
             var mat=f.GetComponent<MeshRenderer>().sharedMaterial;
             if(!groups.TryGetValue(mat,out var parts)) groups[mat]=parts=new List<CombineInstance>();
             parts.Add(new CombineInstance{mesh=f.sharedMesh,transform=matrix*f.transform.localToWorldMatrix});

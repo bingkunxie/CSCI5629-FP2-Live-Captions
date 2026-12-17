@@ -27,6 +27,12 @@ public sealed partial class SpeakApp : MonoBehaviour
     int level=2, persona=1, duration, captions, exam, answers, page;
     float remaining, listenAt;
     string custom="", answer="", feedback="", error="";
+    (string en,string cn) issue;
+    void Issue(string en,string cn)
+    {
+        issue=(en,cn);
+        error=L(en,cn);
+    }
     AudioClip prepared;
     CancellationTokenSource request;
     enum View { Setup, Pick, Custom, Preparing, Ready, Live, Reviewing, Summary, Rooms, Scan, Place, Modes, Chat, Saved }
@@ -85,7 +91,7 @@ public sealed partial class SpeakApp : MonoBehaviour
         {
             beam.enabled=false;cursor.gameObject.SetActive(false);
             if(moving || highlighted>=0)CancelMove();
-            if((!paused && running) || (view==View.Chat && listening))Interrupted();
+            if(customRecording || (!paused && running) || (view==View.Chat && listening))Interrupted();
             return;
         }
 #endif
@@ -137,6 +143,7 @@ public sealed partial class SpeakApp : MonoBehaviour
     {
         if(rehearsal.Length==0 && string.IsNullOrWhiteSpace(Exam)){view=View.Custom;Draw();return;}
         error=answer=feedback="";
+        reviewFailed=false;
         answers=page=0; hidden=captions==2; paused=manual=false;
         ResetTranscript();
         if(!assigned){ChooseExaminer();assigned=true;}
@@ -169,7 +176,7 @@ public sealed partial class SpeakApp : MonoBehaviour
         {
 
             UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
-            error=L("Allow microphone access, then start.","请允许麦克风访问，然后开始。");Draw();return;
+            Issue("Allow microphone access, then start.","请允许麦克风访问，然后开始。");Draw();return;
         }
 #endif
         lastActor=actor;
@@ -214,7 +221,9 @@ public sealed partial class SpeakApp : MonoBehaviour
             if(string.IsNullOrWhiteSpace(heard)) throw new InvalidOperationException();
             if(topic)
             {
-                custom=heard.Substring(0,Math.Min(160,heard.Length));view=View.Custom;Draw();return;
+                int length=Math.Min(160,heard.Length);
+                if(char.IsHighSurrogate(heard[length-1]))length--;
+                custom=heard.Substring(0,length);view=View.Custom;Draw();return;
             }
             pendingWav=null;
             answer=heard;answers++;page=0;
@@ -272,8 +281,14 @@ public sealed partial class SpeakApp : MonoBehaviour
     void Failure(Exception ex)
     {
         Debug.LogWarning("[SpeakRoom] "+ex.GetType().Name);
-        error=L("Check the network and try again.","请检查网络后重试。");
-        if(view==View.Live)turn=Turn.Failed;
+        if(view!=View.Live)Issue("Check the network and try again.","请检查网络后重试。");
+        else
+        {
+            turn=Turn.Failed;
+            if(pendingWav!=null)Issue("Retry this answer without speaking again.","回答识别失败，点重试即可，无需重说。");
+            else if(retryQuestion)Issue("Retry to get the next question.","获取下一题失败，请重试。");
+            else Issue("Retry to hear the question.","问题语音播放失败，请重试。");
+        }
     }
     void Pause()
     {
@@ -281,6 +296,16 @@ public sealed partial class SpeakApp : MonoBehaviour
         paused=true;Cancel();StopMic(false);StopVoice();
         if(turn==Turn.Listening)turn=Turn.Wait;
         Draw();
+    }
+    bool reviewFailed;
+    void PracticeAgain()
+    {
+        // Reuse the selected topic and the saved line, never the prior turns.
+        Cancel();
+        retryQuestion=finishing=running=false;
+        pendingWav=null;
+        reply=null;
+        Prepare();
     }
     async void Finish()
     {
@@ -297,16 +322,19 @@ public sealed partial class SpeakApp : MonoBehaviour
         }
         pendingWav=null;finishing=false;
         running=false;paused=false;StopMic(false);StopVoice();
+        reviewFailed=false;
         view=View.Reviewing;Draw();
         var token=Begin();
-        try
-        {
-            var result=answers>0?await brain.Feedback(token):L("Answer one question to receive coaching.","回答至少一个问题后即可获得反馈。");
-            if(!Current(token))return;
-            feedback=result;
-        }
-        catch(Exception){if(!Current(token))return;feedback=L("Feedback unavailable. Check the connection and retry.","反馈暂不可用，请检查网络并重试。");}
-        page=0;view=View.Summary;Draw();
+        string result=null;
+        try{if(answers>0)result=await brain.Feedback(token);}
+        catch(Exception){/* A failed refresh must leave the last feedback readable. */}
+        if(Current(token))ShowFeedback(result);
+    }
+    void ShowFeedback(string result)
+    {
+        reviewFailed=answers>0 && string.IsNullOrWhiteSpace(result);
+        if(!reviewFailed){feedback=result??"";page=0;}
+        view=View.Summary;Draw();
     }
     void Home()
     {
@@ -314,6 +342,8 @@ public sealed partial class SpeakApp : MonoBehaviour
         if(prepared!=null)Destroy(prepared);
         pendingWav=null;finishing=false;prepared=null;reply=null;brain=null;retryQuestion=running=paused=false;
         ResetTranscript();
+        optionsOpen=false;
+        if(topicBeforeEdit!=null){custom=topicBeforeEdit;topicBeforeEdit=null;}
         rehearsal=error="";view=View.Setup;Draw();
     }
     void OnEnable()

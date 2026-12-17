@@ -10,6 +10,35 @@ using UnityEngine.XR.OpenXR;
 using UnityEngine.XR.Hands.OpenXR;
 using System.Linq;
 
+// The Meta XR editor bridge injects its workstation address and token at
+// callback order 1, even when disabled. Keep them out of SpeakRoom players.
+// The SDK's postprocess callback restores its original editor settings.
+internal sealed class SpeakRoomBuildPrivacy : IPreprocessBuildWithReport
+{
+    public int callbackOrder=>100;
+
+    public void OnPreprocessBuild(BuildReport report)
+    {
+        if(report.summary.platform!=BuildTarget.Android ||
+           PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android)!="edu.umn.csci5629.speakroom")return;
+        var settings=AssetDatabase.LoadMainAssetAtPath("Assets/Resources/DevAgentSettings.asset");
+        if(!settings)return;
+        using var data=new SerializedObject(settings);
+        var enabled=data.FindProperty("enabled");
+        var token=data.FindProperty("accessToken");
+        var address=data.FindProperty("serverAddress");
+        if(enabled==null || token==null || address==null)
+            throw new BuildFailedException("Review the Meta XR DevAgent settings before packaging SpeakRoom.");
+        if(enabled.boolValue)
+            throw new BuildFailedException("Disable Meta XR DevAgent before packaging SpeakRoom.");
+        token.stringValue=string.Empty;
+        address.stringValue="127.0.0.1";
+        data.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssetIfDirty(settings);
+        Debug.Log("[SpeakRoom] Excluded editor bridge connection settings.");
+    }
+}
+
 public static class SpeakBuild
 {
     const string PathName="Assets/Scenes/SpeakRoom.unity";

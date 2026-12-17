@@ -36,13 +36,15 @@ public sealed partial class SpeakApp
 
     void RoomOptions()
     {
-        Header(L("Room","房间"));
+        Header(L("Where will you practice?","在哪里练习？"));
         Button(L("Virtual room","虚拟房间"),-245,74,450,88,VirtualRoom,!realRoom);
         Button(L("Real room","现实房间"),245,74,450,88,()=>{
             if(realRoom && hasPlace && scanned)BeginPlacement();
             else{view=View.Scan;scanStep=ScanStep.Intro;Draw();}
         },realRoom);
-        if(realRoom)Button(L("Scan again","重新扫描"),0,-74,450,76,()=>Scan(true));
+        Label(surface,L("Start at the desk. No scan needed.","直接入座，无需扫描。"),-245,-27,448,98,29,ink,false,true);
+        Label(surface,L("Scan your space and place the AI.","扫描周围环境，放置 AI 角色。"),245,-27,448,98,29,ink,false,true);
+        if(realRoom)Button(L("Scan again","重新扫描"),0,-151,450,76,()=>Scan(true));
         Button(L("Back","返回"),0,-285,360,76,()=>{if(choosingRoom)ShowModes();else Home();});
     }
 
@@ -63,7 +65,13 @@ public sealed partial class SpeakApp
             Button(L("Scan room","扫描房间"),-242,-129,454,86,()=>Scan(true),true);
             Button(L("Use saved scan","使用已有扫描"),242,-129,454,86,()=>Scan(false));
         }
-        Button(L("Virtual room","虚拟房间"),0,-278,444,78,VirtualRoom);
+        Button(L("Back","返回"),-242,-278,454,78,()=>{
+            ++scanId;
+            if(scanStep==ScanStep.Busy)SetReal(false);
+            view=View.Rooms;
+            Draw();
+        });
+        Button(L("Virtual room","虚拟房间"),242,-278,454,78,VirtualRoom);
     }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
