@@ -25,6 +25,7 @@ public sealed class MandarinCaptionGateway : ICaptionGateway, IVoiceSynthesis
     }
     private readonly string endpoint;
     private readonly string key;
+    public string VoiceOverride { get; set; }
     public int VoicePreset { get; set; }
     public TranslationDirection Direction { get; }
     public const string TranscriptionModel = "gemini-3.5-transcribe-preview";
@@ -57,7 +58,7 @@ public sealed class MandarinCaptionGateway : ICaptionGateway, IVoiceSynthesis
     {
         var body = new JObject {
             ["model"] = "azure-tts", ["input"] = text,
-            ["voice"] = VoicePresets.Id(language, VoicePreset),
+            ["voice"] = VoiceOverride ?? VoicePresets.Id(language, VoicePreset),
             ["response_format"] = "wav"
         };
         using var request = JsonRequest("/v1/audio/speech", body);

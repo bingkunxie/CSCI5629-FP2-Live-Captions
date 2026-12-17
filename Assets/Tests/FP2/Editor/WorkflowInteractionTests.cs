@@ -24,7 +24,10 @@ public class WorkflowInteractionTests
         folder=Path.Combine(Environment.CurrentDirectory,"workflow-ui-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
         previous=Environment.GetEnvironmentVariable("FP2_DATA_DIR");Environment.SetEnvironmentVariable("FP2_DATA_DIR",folder);
         EditorSceneManager.OpenScene("Assets/Scenes/FP2LiveCaptions.unity");type=Type.GetType("QuestLiveCaptions, Assembly-CSharp",true);host=UnityEngine.Object.FindFirstObjectByType(type);
-        Call("InitializeTools");Call("InitializeMeeting");Call("InitializeWorkflow");Set("session",new CaptionSession(new Gateway()));
+        // These fixtures use Mandarin prompts and Mandarin input from the fake gateway.
+        // The shipped scene starts in English and has its own default-language check.
+        Set("direction",TranslationDirection.MandarinToEnglish);
+        Call("InitializeTools");Call("InitializeMeeting");Call("InitializeWorkflow");Set("session",new CaptionSession(new Gateway(),TranslationDirection.MandarinToEnglish));
     }
     [TearDown]public void Cleanup(){EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);Environment.SetEnvironmentVariable("FP2_DATA_DIR",previous);Directory.Delete(folder,true);}
     [Test]public void PreparationBlocksRecordingAndBStartsThenEndOpensReview()
