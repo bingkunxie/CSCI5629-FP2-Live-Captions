@@ -105,24 +105,62 @@ The test headset ran at 72 Hz in the virtual studio. The baseline was `aa5d0e1` 
 
 ## Build and test
 
-Use the existing course network route and keep credentials outside the repository. The standard SpeakRoom build uses a disabled Meta XR DevAgent. Its editor callback clears the automatically injected workstation address and bridge token before Android packaging. The editor bridge is separate from the speech gateway. Run from the project root with the Editor closed. Use your own absolute key-file path in UMN_GATEWAY_KEY_FILE. On eduroam the standalone app can use direct access. For USB, run the relay in a separate terminal on a Mac with gateway access.
+The project uses Unity 6000.6.0f1 with Android Build Support. Enable developer mode on Quest and authorize USB debugging for device installation. Use a short extraction path, open the project once in Unity Hub, allow dependency restoration and close the Editor before batch commands. On a clean import, Unity's API Updater may migrate the GUID reference in the cached Meta XR audio package. If prompted, allow the update and wait for recompilation to finish. The class [SpeakBuild](../Assets/SpeakRoom/Editor/SpeakBuild.cs) opens the SpeakRoom scene explicitly and builds the development package `edu.umn.csci5629.speakroom`. Leave Meta XR DevAgent disabled. The build excludes its automatically injected editor connection settings.
+
+### Windows PowerShell
+
+From the project root, adjust the editor location if Unity Hub is installed elsewhere. The test and build commands do not require an API key.
+
+```powershell
+$unity = 'C:\Program Files\Unity\Hub\Editor\6000.6.0f1\Editor\Unity.exe'
+New-Item -ItemType Directory -Force -Path Logs | Out-Null
+$filter = 'SpeakRoomFlowTests;SpeakRoomConversationTests;SpeakFeedbackTests;SpeakRoomArtTests'
+& $unity -batchmode -nographics -projectPath "$PWD" -buildTarget Android -runTests -testPlatform EditMode -testFilter $filter -testResults "$PWD\Logs\speak-tests.xml" -logFile "$PWD\Logs\speak-tests.log" | Out-Host
+if ($LASTEXITCODE -ne 0) { throw 'Check Logs/speak-tests.log' }
+& $unity -batchmode -nographics -projectPath "$PWD" -buildTarget Android -executeMethod SpeakBuild.Build -logFile "$PWD\Logs\speak-build.log" | Out-Host
+if ($LASTEXITCODE -ne 0) { throw 'Check Logs/speak-build.log' }
+python Tools/check_caption_apk.py build/SpeakRoom/SpeakRoom.apk
+```
+
+### macOS shell
 
 ```sh
 UNITY_EDITOR=/Applications/Unity/Hub/Editor/6000.6.0f1/Unity.app/Contents/MacOS/Unity
-"$UNITY_EDITOR" -batchmode -nographics -projectPath "$PWD" -runTests -testPlatform EditMode -testFilter "SpeakRoom|SpeakFeedbackTests|UiLanguageTests|CaptionGatewayTests" -testResults "$PWD/Logs/speak-tests.xml" -logFile "$PWD/Logs/speak-tests.log"
-"$UNITY_EDITOR" -batchmode -nographics -projectPath "$PWD" -executeMethod SpeakBuild.Build -logFile "$PWD/Logs/speak-build.log"
+mkdir -p Logs
+"$UNITY_EDITOR" -batchmode -nographics -projectPath "$PWD" -buildTarget Android -runTests -testPlatform EditMode -testFilter "SpeakRoomFlowTests;SpeakRoomConversationTests;SpeakFeedbackTests;SpeakRoomArtTests" -testResults "$PWD/Logs/speak-tests.xml" -logFile "$PWD/Logs/speak-tests.log"
+"$UNITY_EDITOR" -batchmode -nographics -projectPath "$PWD" -buildTarget Android -executeMethod SpeakBuild.Build -logFile "$PWD/Logs/speak-build.log"
+python3 Tools/check_caption_apk.py build/SpeakRoom/SpeakRoom.apk
+```
+
+### Install and verify
+
+Check for a passed XML test run and a successful build log. The APK is at `build/SpeakRoom/SpeakRoom.apk`. With Android platform-tools on PATH, `adb devices` should list one authorized Quest 3. For the chooser and setup screens alone, install with `adb install -r build/SpeakRoom/SpeakRoom.apk` and launch SpeakRoom VR on Quest.
+
+Live captions, generated questions and personalized coaching use the UMN AI Gateway. Set `UMN_GATEWAY_KEY_FILE` to the absolute path of your own one-line key file outside the repository. The provisioning tool installs the build, writes the credential into the app's private data and launches it. For campus Wi-Fi with service access, use the direct route.
+
+```powershell
+python Tools/fp2_device_setup.py --speakroom --key-file "$env:UMN_GATEWAY_KEY_FILE" --route direct
+```
+
+```sh
+python3 Tools/fp2_device_setup.py --speakroom --key-file "$UMN_GATEWAY_KEY_FILE" --route direct
+```
+
+Allow microphone access on Quest and select Start again if asked. For a real-room AI session, grant spatial access and use a saved scan or scan the room. Select **Virtual room** if spatial setup is unavailable. If the gateway is unreachable, check campus connectivity and the key file. Editor tests still run offline once packages are available.
+
+### Optional USB relay on macOS
+
+Only the localhost relay needs the additional packaging step. The packaging helper assumes Unity Hub's default macOS installation and the Gradle project produced above. Run it after the SpeakRoom build. Use an authorized Mac with gateway access and keep the relay terminal open.
+
+```sh
 SPEAKROOM_BUILD=1 python3 Tools/package_fp2_usb.py
 python3 Tools/check_caption_apk.py build/SpeakRoom/SpeakRoom.apk
 SSL_CERT_FILE=/etc/ssl/cert.pem python3 Tools/a3_usb_relay.py
 ```
 
-In another terminal, with UMN_GATEWAY_KEY_FILE set, run:
+In a second terminal at the project root, run `python3 Tools/fp2_device_setup.py --speakroom --key-file "$UMN_GATEWAY_KEY_FILE" --route usb`. To return to direct service access, provision with `--route direct`.
 
-```sh
-python3 Tools/fp2_device_setup.py --speakroom --key-file "$UMN_GATEWAY_KEY_FILE" --route usb
-```
-
-Use --route direct to install for campus Wi-Fi. The separate development package edu.umn.csci5629.speakroom allows private credential provisioning. The meeting app stays installed. The optional Editor method SpeakBuild.Preview renders sample turns with synthetic content, and SpeakServiceCheck.Run sends synthetic speech through live services. The latter needs the key and consumes gateway usage.
+The optional Editor method `SpeakBuild.Preview` renders synthetic examples. `SpeakServiceCheck.Run` consumes live gateway usage and requires authorization.
 
 ## Scope
 
