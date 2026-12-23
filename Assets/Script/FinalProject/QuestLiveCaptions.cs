@@ -17,7 +17,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
     [SerializeField] private TMP_Text modeText;
     [SerializeField] private ThumbsUpEffects gestures;
     [SerializeField] private AudioSource voiceOutput;
-    [SerializeField] private TranslationDirection direction = TranslationDirection.MandarinToEnglish;
+    [SerializeField] private TranslationDirection direction = TranslationDirection.EnglishToMandarin;
     private MandarinCaptionGateway gateway;
     private TranslatedVoice voice;
     private AudioClip speechClip;
@@ -44,7 +44,7 @@ public sealed partial class QuestLiveCaptions : MonoBehaviour, IVoicePlayback
         ? Environment.GetEnvironmentVariable("UMN_GATEWAY_KEY_FILE") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../.secrets/umn-key.txt"))
         : Path.Combine(ConfigurationDirectory, "umn-key.txt");
 
-    private static string ConfigurationDirectory
+    internal static string ConfigurationDirectory
     {
         get
         {

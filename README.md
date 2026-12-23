@@ -1,3 +1,39 @@
+# SpeakRoom VR for Meta Quest 3
+
+**CSCI 5629, Fall 2026, Team 05**
+
+Tianlin Lu and Bingkun Xie
+
+Use [feature/speakroom-vr](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/tree/feature/speakroom-vr) for the final project. **Talk to a person** displays English/Mandarin captions in passthrough. **Practice with AI** lets you answer a virtual examiner, review your turns and rehearse a sentence you chose to save.
+
+## Review without a headset or course key
+
+1. Extract the source ZIP to a short path. In Unity Hub, add the folder containing `Assets`, `Packages` and `ProjectSettings`. Use **Unity 6000.6.0f1** with Android Build Support, SDK, NDK and OpenJDK. Let Unity restore its locked dependencies on the first import. Keep the embedded Meta XR package in `Packages`.
+2. Open [Assets/Scenes/SpeakRoom.unity](Assets/Scenes/SpeakRoom.unity) and press Play. The room and avatars appear at runtime. In Game view, use the mouse to select **Practice with AI → Virtual room**. Inspect the setup and **More settings**, then return with **Modes**. Stop before **Get ready** without gateway access.
+3. To check offline behavior, open **Window → General → Test Runner → EditMode**. Run `SpeakRoomFlowTests`, `SpeakRoomConversationTests`, `SpeakFeedbackTests` and `SpeakRoomArtTests`. These cover input, retry, coaching and mesh switching. From the repository root, run `python -m unittest discover -s Tools -p "test_*.py"` for the companion tools.
+
+## Run on Quest 3
+
+The standard Build Settings list still points to the earlier meeting app. Use **SpeakBuild.Build** to select the FP3 scene and package. The [build and device guide](docs/SpeakRoom.md#build-and-test) gives commands for Windows and macOS, including microphone access, the campus route and optional USB relay. The direct installation uses Python 3, ADB on PATH, one authorized Quest 3 and your own authorized UMN AI Gateway key outside the project. The ZIP includes no keys or compiled player.
+
+On the headset, point and squeeze the right trigger or use hand tracking to pinch. For the shortest demo choose **Practice with AI → Virtual room → Get ready → Start practice**. Answer after the opening question. Pause to submit, or select **Use left trigger**, hold it while speaking and release to send. Choose **Finish** to review. For live captions, ask the other person for consent before starting or saving a sentence. Speech processing needs a working service connection.
+
+## Where to look
+
+| Review question | Entry point |
+| --- | --- |
+| How do mode choice, recording and retries work? | [Application](Assets/SpeakRoom/SpeakApp.cs), [person mode](Assets/SpeakRoom/SpeakApp.Chat.cs), [audio](Assets/SpeakRoom/SpeakApp.Audio.cs) |
+| How does a translated line become a practice prompt? | [Saved lines](Assets/SpeakRoom/SpeakApp.Saved.cs), [session and feedback](Assets/SpeakRoom/SpeakInterview.cs) |
+| How does the avatar move and change detail? | [Acting](Assets/SpeakRoom/SpeakHumans.Acting.cs), [distance and load](Assets/SpeakRoom/SpeakHumans.Proximity.cs), [room placement](Assets/SpeakRoom/SpeakApp.Room.cs) |
+| What was tested? | [Editor tests](Assets/Tests/FP2/Editor), [verification and limitations](docs/SpeakRoom.md#verification-on-2026-12-16) |
+
+Tianlin Lu developed the FP2 WebXR prototype and drafted the presentation. Bingkun Xie developed the Unity client, integrated speech services and tested the system. See the [Noto font notice](Assets/Fonts/NotoSansSC/SOURCE.txt), [font license](Assets/Fonts/NotoSansSC/OFL.txt) and [Meta XR package license](Packages/com.meta.xr.sdk.all/LICENSE.md). The legacy notes below document the course A3 helpers and earlier meeting tools.
+
+<details>
+<summary>Earlier FP2 meeting prototype, old releases and setup</summary>
+
+## FP2 meeting prototype
+
 **v0.11.2 · Second five-round workflow review**
 
 [按会议流程查看 79 张截图](docs/Screenshots.md) · [下载离线图册](https://github.com/bingkunxie/CSCI5629-FP2-Live-Captions/releases/download/v0.11.2-second-pass/FP2-UI-v0.11.2.zip)
@@ -76,3 +112,5 @@ Implemented: a collapsible translucent controller menu with Like/Applause/Love/Q
 ## Interface language
 
 The headset UI follows the selected **source language**: Mandarin → Chinese UI; English → English UI. Change the source language from Meeting settings; Y returns to the meeting home outside menus. This includes status/error messages, tools, notebook, agenda and reactions; participant content and translated captions keep their own language. See [UI language behavior and development rule](docs/UI-Language.md).
+
+</details>

@@ -153,9 +153,21 @@ public static class WavUtility
         var samples = new float[sampleCount * clip.channels];
         clip.GetData(samples, 0);
 
-        using var stream = new MemoryStream();
+        return FromSamples(samples,clip.channels,clip.frequency);
+    }
+
+    // Conditioned microphone data already consists of interleaved floats. Write
+    // directly into the final PCM16 buffer without an intermediate AudioClip.
+    public static byte[] FromSamples(float[] samples, int channels, int frequency)
+    {
+        if (samples == null) throw new ArgumentNullException(nameof(samples));
+        if (channels < 1 || channels > short.MaxValue / 2 || samples.Length % channels != 0)
+            throw new ArgumentOutOfRangeException(nameof(channels));
+        if (frequency <= 0) throw new ArgumentOutOfRangeException(nameof(frequency));
+        int dataBytes = checked(samples.Length * 2);
+        var wav = new byte[checked(44 + dataBytes)];
+        using var stream = new MemoryStream(wav);
         using var writer = new BinaryWriter(stream);
-        int dataBytes = samples.Length * 2;
 
         writer.Write(Encoding.ASCII.GetBytes("RIFF"));
         writer.Write(36 + dataBytes);
@@ -163,21 +175,23 @@ public static class WavUtility
         writer.Write(Encoding.ASCII.GetBytes("fmt "));
         writer.Write(16);                                        // fmt chunk size
         writer.Write((short)1);                                  // PCM
-        writer.Write((short)clip.channels);
-        writer.Write(clip.frequency);                            // sample rate
-        writer.Write(clip.frequency * clip.channels * 2);        // bytes per second
-        writer.Write((short)(clip.channels * 2));                // bytes per sample frame
+        writer.Write((short)channels);
+        writer.Write(frequency);                            // sample rate
+        writer.Write(checked(frequency * channels * 2));      // bytes per second
+        writer.Write((short)(channels * 2));                // bytes per sample frame
         writer.Write((short)16);                                 // bits per sample
         writer.Write(Encoding.ASCII.GetBytes("data"));
         writer.Write(dataBytes);
 
+        writer.Flush();
+        int offset=44;
         foreach (float sample in samples)
         {
-            writer.Write((short)(Mathf.Clamp(sample, -1f, 1f) * short.MaxValue));
+            short value=(short)(Mathf.Clamp(sample,-1f,1f)*short.MaxValue);
+            wav[offset++]=unchecked((byte)value);
+            wav[offset++]=unchecked((byte)(value>>8));
         }
-
-        writer.Flush();
-        return stream.ToArray();
+        return wav;
     }
 
     /// <summary>Decodes a 16-bit PCM WAV file into an AudioClip. Call on the main thread.</summary>
